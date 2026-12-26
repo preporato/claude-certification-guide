@@ -8,3 +8,4 @@ Please keep exam questions out of your tip: the exam content is covered by Anthr
 
 | Name or GitHub handle | Exam | Month passed | One tip for the next person |
 |---|---|---|---|
+| Raunak Haldipur | CCAO-F | December 2026 | Go with a clear mind. When in doubt use the process of elimination. Striking off wrong answers actually help. Use that feature. |
