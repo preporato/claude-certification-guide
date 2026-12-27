@@ -6,12 +6,12 @@
 
 Free study guides and practice questions for all five Anthropic Claude certifications: **CCAO-F**, **CCDV-F**, **CCDV-P**, **CCA-F** and **CCAR-P**.
 
-- **Five complete study guides** (about 48,000 words): chapters for every exam domain, per-domain notes, worked questions, trap answers, study plans and pre-exam checklists
+- **Five complete study guides** (about 52,600 words): chapters for every exam domain, per-domain notes, worked questions, trap answers, study plans and pre-exam checklists
 - **150 practice questions** with an explanation for every option, 30 per exam, spread across each exam's domains by the official weights
 - **A practice test** in one HTML file ([`docs/index.html`](./docs/index.html)) that you download and open in any browser, at your own pace or timed, with a score for every domain
 - **PDF and EPUB editions** of every guide, with its practice questions and answers at the back
 
-*November 2026 update: a new guide for Developer - Professional (CCDV-P), the December 7, 2026 blueprints for CCAO-F, CCDV-F and CCAR-P, the CCA-F guide checked against Anthropic's version 1.1 exam guide (exam code CCAR-F, its six official scenarios), current Claude API and Claude Code behavior, and rebalanced practice questions. Exam facts are checked against Anthropic's official pages; see [About](#about).*
+*December 2026 update: all five guides now follow Anthropic's current exam guides, including version 1.2 for CCA-F, with its new material on enforced configuration, run limits and context. Facts about the Claude API, Claude Code, MCP and the Claude app are checked against the current documentation, and the practice questions, PDFs and EPUBs are rebuilt to match. See [what changed](#what-changed-in-december-2026).*
 
 If this repo helps you prepare, a star helps the next candidate find it.
 
@@ -19,7 +19,7 @@ If this repo helps you prepare, a star helps the next candidate find it.
 
 - [Start here](#start-here)
 - [The five certifications compared](#the-five-certifications-compared)
-- [The December 7, 2026 changes](#the-december-7-2026-changes)
+- [What changed in December 2026](#what-changed-in-december-2026)
 - [Which one should you take?](#which-one-should-you-take)
 - [How the program works](#how-the-program-works)
 - [Typical preparation timelines](#typical-preparation-timelines)
@@ -34,7 +34,7 @@ If this repo helps you prepare, a star helps the next candidate find it.
 |------|-------------|--------------------|----------|------------------------------------|
 | [**CCAO-F**](./ccao-f/) Associate - Foundations | [Guide](./ccao-f/guide.md) | [30 questions](./ccao-f/practice-questions.md) | [PDF](./downloads/ccao-f-study-guide.pdf) · [EPUB](./downloads/ccao-f-study-guide.epub) | [preporato.com](https://preporato.com/certificates/claude-certified-associate-foundations) |
 | [**CCDV-F**](./ccdv-f/) Developer - Foundations | [Guide](./ccdv-f/guide.md) | [30 questions](./ccdv-f/practice-questions.md) | [PDF](./downloads/ccdv-f-study-guide.pdf) · [EPUB](./downloads/ccdv-f-study-guide.epub) | [preporato.com](https://preporato.com/certificates/claude-certified-developer-foundations) |
-| [**CCDV-P**](./ccdv-p/) Developer - Professional (new) | [Guide](./ccdv-p/guide.md) | [30 questions](./ccdv-p/practice-questions.md) | [PDF](./downloads/ccdv-p-study-guide.pdf) · [EPUB](./downloads/ccdv-p-study-guide.epub) | [preporato.com](https://preporato.com/certificates/claude-certified-developer-professional) |
+| [**CCDV-P**](./ccdv-p/) Developer - Professional | [Guide](./ccdv-p/guide.md) | [30 questions](./ccdv-p/practice-questions.md) | [PDF](./downloads/ccdv-p-study-guide.pdf) · [EPUB](./downloads/ccdv-p-study-guide.epub) | [preporato.com](https://preporato.com/certificates/claude-certified-developer-professional) |
 | [**CCA-F**](./cca-f/) Architect - Foundations | [Guide](./cca-f/guide.md) | [30 questions](./cca-f/practice-questions.md) | [PDF](./downloads/cca-f-study-guide.pdf) · [EPUB](./downloads/cca-f-study-guide.epub) | [preporato.com](https://preporato.com/certificates/claude-certified-architect) |
 | [**CCAR-P**](./ccar-p/) Architect - Professional | [Guide](./ccar-p/guide.md) | [30 questions](./ccar-p/practice-questions.md) | [PDF](./downloads/ccar-p-study-guide.pdf) · [EPUB](./downloads/ccar-p-study-guide.epub) | [preporato.com](https://preporato.com/certificates/claude-certified-architect-professional) |
 
@@ -44,15 +44,15 @@ The last column links to each exam's page on Preporato, which maintains this rep
 
 | Code | Certification | Price | Questions | Audience | Level |
 |------|---------------|-------|-----------|----------|-------|
-| [CCAO-F](./ccao-f/) | Claude Certified Associate - Foundations | $99 | 70, 60 scored (60 through Dec 6) | Business professionals using Claude as a productivity tool | Foundations |
-| [CCDV-F](./ccdv-f/) | Claude Certified Developer - Foundations | $125 | 70, 60 scored (53 through Dec 6) | Engineers building applications on the Claude API and SDKs | Foundations |
+| [CCAO-F](./ccao-f/) | Claude Certified Associate - Foundations | $99 | 70, 60 scored | Business professionals using Claude as a productivity tool | Foundations |
+| [CCDV-F](./ccdv-f/) | Claude Certified Developer - Foundations | $125 | 70, 60 scored | Engineers building applications on the Claude API and SDKs | Foundations |
 | [CCA-F](./cca-f/) | Claude Certified Architect - Foundations | $125 | 60 | Builders of production-grade Claude and agent systems | Foundations |
 | [CCDV-P](./ccdv-p/) | Claude Certified Developer - Professional | $175 | 70, 60 scored | Engineers who operate Claude systems in production at scale | Professional |
-| [CCAR-P](./ccar-p/) | Claude Certified Architect - Professional | $175 | 70, 60 scored (63 through Dec 6) | Solution architects owning the full Claude solution lifecycle | Professional |
+| [CCAR-P](./ccar-p/) | Claude Certified Architect - Professional | $175 | 70, 60 scored | Solution architects owning the full Claude solution lifecycle | Professional |
 
-Every exam shares the same skeleton: **120 minutes** to answer (plan for about 135 minutes of seat time), delivery through **Pearson VUE** (test center or online proctored), scaled scoring from 100 to 1000 with a **720 passing bar**, offered in **English and Japanese**, and scenario-based multiple-choice and multiple-response items, each stating how many responses to select. Where an exam has 70 questions, 10 are unscored trial items you can't tell apart from the rest.
+Every exam shares the same skeleton: **120 minutes** to answer (plan for about 135 minutes of seat time), delivery through **Pearson VUE** (test center or online proctored), scaled scoring from 100 to 1000 with a **720 passing bar**, offered in **English and Japanese**, and scenario-based questions. CCA-F is multiple choice only; on the other four exams each item states how many responses to select. Where an exam has 70 questions, 10 are unscored trial items you can't tell apart from the rest.
 
-CCA-F's current exam guide (version 1.1, November 2026) gives its code as **CCAR-F**; this repo keeps CCA-F, the name most candidates know it by.
+CCA-F's current exam guide (version 1.2, December 2026) gives its code as **CCAR-F**; this repo keeps CCA-F, the name most candidates know it by.
 
 The cleanest way to read the table is as two tracks with a shared entry point:
 
@@ -60,17 +60,18 @@ The cleanest way to read the table is as two tracks with a shared entry point:
 - **The architect track:** CCA-F certifies that you can build a system correctly; CCAR-P certifies that you can own the entire solution, from discovery through governance and stakeholder sign-off.
 - **CCAO-F** sits beside both: the one exam for people who use Claude in their work rather than build with it.
 
-## The December 7, 2026 changes
+## What changed in December 2026
 
-Exams taken on or after **December 7, 2026** follow updated exam guides for three certifications. The guides and practice questions in this repo follow the new versions, and each guide has a section summarizing the old blueprint for anyone testing before then.
+If your notes are older than December 2026, compare them with this table. Three exams have a new blueprint for every sitting since December 7, 2026, and CCA-F has a new version of its guide.
 
-| Exam | Through December 6 | From December 7 |
-|------|--------------------|-----------------|
-| CCAO-F | 60 questions, seven domains | 70 questions (60 scored), six domains |
-| CCDV-F | 53 questions, eight domains | 70 questions (60 scored), same eight domains with new weights |
-| CCAR-P | 63 questions, seven domains | 70 questions (60 scored), same seven domains with new weights |
+| Exam | Older notes say | Current exam guide |
+|------|-----------------|--------------------|
+| CCAO-F | 60 questions, seven domains | 70 questions (60 scored), six domains; troubleshooting is now part of the others |
+| CCDV-F | 53 questions, Applications and Integration 33%, Claude Code and evaluation 3% each | 70 questions (60 scored), same eight domains: Applications and Integration 20%, Claude Code 8%, evaluation 10% |
+| CCAR-P | 63 questions, stakeholder communication 14%, integration 19% | 70 questions (60 scored), same seven domains: stakeholder communication 7%, integration 21% |
+| CCA-F | Version 1.1, some items with more than one answer | Version 1.2: same length, domains and weights; multiple choice only; new material on [enforced configuration](./cca-f/guide.md#54-permission-rules-and-hooks-enforced-configuration), [limits and prompt flags for pipeline runs](./cca-f/guide.md#58-cicd-and-headless-mode), and [sliding windows and tool definitions](./cca-f/guide.md#72-keeping-context-lean) |
 
-CCA-F and CCDV-P are not part of the update. Anthropic's advice is to prepare with the guide that matches your exam date.
+CCDV-P still uses version 1.0 of its guide, from November 2026. Anthropic's public courses have moved from anthropic.skilljar.com to [Claude Academy](https://academy.claude.com/courses), and the course links in this repo point there.
 
 ## Which one should you take?
 
@@ -102,11 +103,11 @@ flowchart TD
 
 ## How the program works
 
-- **Who can register.** Registration runs through the Anthropic Partner Academy and is open to people who work at Claude Partner Network organizations. You sign in with a company email on a domain listed in your organization's partner record; personal addresses don't work, and people outside the network can't register. Since November 12, 2026 you register in the Partner Academy and pay at Pearson's checkout. The Anthropic Academy, the public course catalog, teaches much of the same material, and its courses end with a certificate of completion, which is a separate thing from a certification.
-- **Prices.** $99 for CCAO-F, $125 for CCDV-F and CCA-F, $175 for CCDV-P and CCAR-P, per attempt. Select, Preferred and Global Premier partners get 50% off, and Global Premier partners take every exam free through December 31, 2026.
+- **Who can register.** Registration runs through the Anthropic Partner Academy and is open to people who work at Claude Partner Network organizations. You sign in with a company email on a domain listed in your organization's partner record; personal addresses don't work, and people outside the network can't register. Since November 12, 2026 you register in the Partner Academy and pay at Pearson's checkout. [Claude Academy](https://academy.claude.com/courses), Anthropic's public course site, teaches much of the same material to everyone. Its courses end with a completion badge, which is a separate thing from a certification.
+- **Prices.** $99 for CCAO-F, $125 for CCDV-F and CCA-F, $175 for CCDV-P and CCAR-P, per attempt. Select, Preferred and Global Premier partners get 50% off. Until December 31, 2026, Global Premier partners take every exam free.
 - **Delivery and languages.** Pearson VUE proctors every exam, at a test center or online from home (OnVUE), with identity verification either way. All five exams are offered in English and Japanese; one registration covers both, and you choose the language when you schedule. Candidates must be at least 18.
 - **Scoring.** Scaled from 100 to 1000, with 720 to pass on all five exams. Scaled scoring adjusts for difficulty differences between exam forms, so 720 means the same standard on every form. Your score report includes a percent-correct breakdown per domain.
-- **Rescheduling and retakes.** You can reschedule or cancel an OnVUE exam up to 1 hour before the appointment and a test center exam up to 48 hours before; later changes forfeit the fee. Every attempt costs the full fee, and partner discounts apply to retakes the same way. After a failed attempt you wait 14 days; after a second, 30 days; after a third, 90 days. You can take the same exam at most four times in any 12 months.
+- **Rescheduling and retakes.** You can reschedule or cancel an OnVUE exam up to 1 hour before the appointment and a test center exam up to 48 hours before; later changes forfeit the fee. To switch between a test center and online, cancel and book again. Every attempt costs the full fee, and partner discounts apply to retakes the same way. After a failed attempt you wait 14 days; after a second, 30 days; after a third, 90 days. You can take the same exam at most four times in any 12 months.
 - **Practice exam.** Anthropic retired its official practice exam when the exams moved to Pearson VUE; the sample questions in each official exam guide are what remains. This repo has [30 practice questions per exam](#start-here).
 - **Credentials and renewal.** Passing earns a Credly badge employers can verify, valid for 12 months. Before it expires, you renew it free by passing an open-book online assessment on the Partner Academy, which extends it 12 months from your current expiration date. If the credential lapses, getting it back means a full proctored exam at full price, so set a renewal reminder for month ten on the day you pass.
 
@@ -133,24 +134,24 @@ Every exam directory holds a summary README, a **complete study guide** (chapter
 
 | Exam | Guide | Code examples | Worked questions | Practice questions | Length |
 |------|-------|---------------|------------------|--------------------|--------|
-| [CCAO-F](./ccao-f/guide.md) | 6 chapters | None (non-technical exam; worked text scenarios instead) | 12 | [30](./ccao-f/practice-questions.md) | ~7,900 words |
-| [CCDV-F](./ccdv-f/guide.md) | 8 chapters | 11 | 15 | [30](./ccdv-f/practice-questions.md) | ~10,600 words |
-| [CCDV-P](./ccdv-p/guide.md) | 8 chapters | None (operations exam; tables and evidence-based scenarios) | 12 | [30](./ccdv-p/practice-questions.md) | ~8,500 words |
-| [CCA-F](./cca-f/guide.md) | 8 chapters | 17 | 12 | [30](./cca-f/practice-questions.md) | ~10,100 words |
-| [CCAR-P](./ccar-p/guide.md) | 8 chapters | 7 | 15 | [30](./ccar-p/practice-questions.md) | ~10,800 words |
+| [CCAO-F](./ccao-f/guide.md) | 6 chapters | None (non-technical exam; worked text scenarios instead) | 12 | [30](./ccao-f/practice-questions.md) | ~8,100 words |
+| [CCDV-F](./ccdv-f/guide.md) | 8 chapters | 12 | 15 | [30](./ccdv-f/practice-questions.md) | ~11,100 words |
+| [CCDV-P](./ccdv-p/guide.md) | 8 chapters | None (operations exam; tables and evidence-based scenarios) | 12 | [30](./ccdv-p/practice-questions.md) | ~9,600 words |
+| [CCA-F](./cca-f/guide.md) | 8 chapters | 18 | 12 | [30](./cca-f/practice-questions.md) | ~12,800 words |
+| [CCAR-P](./ccar-p/guide.md) | 8 chapters | 7 | 15 | [30](./ccar-p/practice-questions.md) | ~11,000 words |
 
 The rest of the repo:
 
 - [`downloads/`](./downloads/): PDF and EPUB editions of every guide, with its practice questions and an answer key at the back
 - [`practice/`](./practice/): the question banks in JSON, the single source for the practice pages and the practice test
 - [`docs/`](./docs/): the practice test, one self-contained HTML file; download it and open it in any browser, offline included
-- [`scripts/`](./scripts/): the build scripts for the practice pages, the practice test and the downloads
+- [`scripts/`](./scripts/): the build scripts for the practice pages, the practice test and the downloads, plus the source of the banner
 - [`PASSED.md`](./PASSED.md): people who passed with help from this repo
 
 ## Free resources
 
 - Official exam guides, prep courses and registration for partner staff: the Anthropic Partner Academy pages for [CCAO-F](https://anthropic-partners.skilljar.com/claude-certified-associate-foundations-certification) · [CCDV-F](https://anthropic-partners.skilljar.com/claude-certified-developer-foundations-certification) · [CCDV-P](https://anthropic-partners.skilljar.com/claude-certified-developer-professional-certification) · [CCA-F](https://anthropic-partners.skilljar.com/claude-certified-architect-foundations-certification) · [CCAR-P](https://anthropic-partners.skilljar.com/claude-certified-architect-professional-certification)
-- Official Anthropic Academy courses, open to everyone ([full catalog](https://anthropic.skilljar.com/)): [Claude 101](https://anthropic.skilljar.com/claude-101), [Building with the Claude API](https://anthropic.skilljar.com/claude-with-the-anthropic-api), [Claude Code 101](https://anthropic.skilljar.com/claude-code-101), [Introduction to MCP](https://anthropic.skilljar.com/introduction-to-model-context-protocol), [AI Fluency](https://anthropic.skilljar.com/ai-fluency-framework-foundations), and more; each exam's guide maps the relevant ones to its domains
+- Official Claude Academy courses, open to everyone ([full catalog](https://academy.claude.com/courses)): [Claude 101](https://academy.claude.com/courses/claude-101), [Building with the Claude API](https://academy.claude.com/courses/building-with-the-claude-api), [Claude Code 101](https://academy.claude.com/courses/claude-code-101), [Introduction to MCP](https://academy.claude.com/courses/introduction-to-model-context-protocol), [AI Fluency](https://academy.claude.com/courses/ai-fluency-framework-foundations), and more; each exam's guide maps the relevant ones to its domains
 - Practice questions: 30 per exam in this repo, plus free sample questions on each exam's page at preporato.com: [CCAO-F](https://preporato.com/certificates/claude-certified-associate-foundations) · [CCDV-F](https://preporato.com/certificates/claude-certified-developer-foundations) · [CCDV-P](https://preporato.com/certificates/claude-certified-developer-professional) · [CCA-F](https://preporato.com/certificates/claude-certified-architect) · [CCAR-P](https://preporato.com/certificates/claude-certified-architect-professional)
 - In-depth written guides: [the Claude certifications compared](https://preporato.com/blog/claude-certifications-complete-guide-2026), plus a complete guide, study plan, cheat sheet, and domain breakdown per exam (linked in each directory)
 
@@ -164,4 +165,4 @@ Passed an exam with help from this repo? [Add yourself to PASSED.md](./PASSED.md
 
 Maintained by [Preporato](https://preporato.com), where we build full-length practice tests, 500-card flashcard decks, and auto-graded hands-on projects for these certifications.
 
-Licensed [MIT](./LICENSE). This project is not affiliated with, endorsed by, or sponsored by Anthropic. Claude is a trademark of Anthropic, PBC. Exam facts (prices, question counts, domains, policies) reflect the program as of November 2026 and may change; the Partner Academy is authoritative. The practice questions were written for this repo and are not taken from any exam.
+Licensed [MIT](./LICENSE). This project is not affiliated with, endorsed by, or sponsored by Anthropic. Claude is a trademark of Anthropic, PBC. Exam facts (prices, question counts, domains, policies) reflect the program as of December 2026 and may change; the Partner Academy is authoritative. The practice questions were written for this repo and are not taken from any exam.

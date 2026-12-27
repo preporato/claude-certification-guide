@@ -106,12 +106,17 @@ def render_markdown(bank, questions):
     scenarios = {s["id"]: s for s in bank.get("scenarios", [])}
     multi = sum(len(q["answer"]) > 1 for q in questions)
     n_domains = len(bank["domains"])
+    if multi:
+        answers_note = (f"{multi} of them ask for more than one answer, as some of the real exam's questions do "
+                        "(each item says how many to pick); those count only when every choice is right.")
+    else:
+        answers_note = "Each question has one correct answer, as on the exam."
 
     lines = [
         f"# {code} practice questions",
         "",
         f"{len(questions)} practice questions for **{bank['name']}** ({code}), written for this repo and spread across the exam's {WORDS.get(n_domains, n_domains)} domains by their official weights. "
-        f"{multi} of them ask for more than one answer, as some of the real exam's questions do (each item says how many to pick); those count only when every choice is right.",
+        f"{answers_note}",
         "",
     ]
     if scenarios:

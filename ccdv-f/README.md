@@ -8,16 +8,14 @@ The developer credential. CCDV-F validates that an engineer can build real appli
 >
 > **Download:** [PDF](../downloads/ccdv-f-study-guide.pdf) · [EPUB](../downloads/ccdv-f-study-guide.epub), with the practice questions included
 >
-> **At a glance:** 8 chapters · 11 code examples · 15 worked questions · 30 practice questions · ~10,600 words
-
-> **The exam changes on December 7, 2026.** From that date CCDV-F has 70 questions (60 scored) and new domain weights, and the guide and practice questions here follow that version. Testing on or before December 6? The earlier blueprint is summarized in [the guide](./guide.md#taking-ccdv-f-before-december-7).
+> **At a glance:** 8 chapters · 12 code examples · 15 worked questions · 30 practice questions · ~11,100 words
 
 ## Quick facts
 
 | | |
 |---|---|
 | Price | $125 per attempt |
-| Questions | 70: 60 scored and 10 unscored (53, all scored, through December 6) |
+| Questions | 70: 60 scored and 10 unscored |
 | Duration | 120 minutes to answer, about 135 minutes of seat time |
 | Question style | Scenario-based; each item states how many responses to select |
 | Passing score | 720 on a 100-1000 scaled score |
@@ -25,10 +23,11 @@ The developer credential. CCDV-F validates that an engineer can build real appli
 | Languages | English or Japanese |
 | Who can register | People who work at Claude Partner Network organizations, with a company email; you pay at Pearson's checkout |
 | Validity | 12 months, free renewal assessment before expiration |
+| Exam guide | Version 1.1, effective December 7, 2026 |
 | Recommended experience | 1-5 years software engineering, 6+ months hands-on Claude or LLM work, fluency in Python or TypeScript, REST APIs, command line |
 | Partner tier | Counts toward Claude Partner Network tier eligibility |
 
-## Exam domains (from December 7, 2026)
+## Exam domains
 
 | Domain | Weight |
 |--------|--------|
@@ -41,17 +40,17 @@ The developer credential. CCDV-F validates that an engineer can build real appli
 | 7. Security and Safety | 8% |
 | 8. Tools and MCP | 10% |
 
-The new blueprint spreads the weight. API mechanics fall from a third of the exam to a fifth, while Claude Code, evaluation, and prompt and context engineering grow. Items are engineering judgments: read a trace, an error body, a request, or usage numbers, and pick the change that fixes the cause. Agents are built with the Claude Agent SDK, your own loop, or Managed Agents; tools connect through the Model Context Protocol (MCP), the open protocol that standardizes how models discover and call external tools and data.
+The blueprint spreads the weight: the largest domain is a fifth of the exam, and the three smallest together are more than a quarter. Items are engineering judgments: read a trace, an error body, a request, or usage numbers, and pick the change that fixes the cause. Agents are built with the Claude Agent SDK, your own loop, or Managed Agents; tools connect through the Model Context Protocol (MCP), the open protocol that standardizes how models discover and call external tools and data.
 
 ## Study path (~4 weeks part-time)
 
-1. **Week 1: official baseline.** Check that your employer is in the [Claude Partner Network](https://claude.com/partners) (registration needs your company email), read the exam guide that matches your exam date, and complete the Partner Academy prep course.
+1. **Week 1: official baseline.** Check that your employer is in the [Claude Partner Network](https://claude.com/partners) (registration needs your company email), read the current exam guide, and complete the Partner Academy prep course.
 2. **Weeks 2-3: build against the platform.** The official guide asks for one shipped, tool-using agent with a custom tool or MCP server, structured outputs, prompt caching, an evaluation against a golden set, and a deterministic guardrail. Build exactly that, then spend a day in Claude Code with a Rules file, a Skill, a hook, and headless mode.
 3. **Week 4: calibrate.** Full-length timed practice tests, then per-domain review. No domain is above 20%, so even coverage decides the result.
 
 ## Common mistakes
 
-- Treating the small domains as optional. Claude Code, security, and evaluation together are over a quarter of the new exam.
+- Treating the small domains as optional. Claude Code, security, and evaluation together are over a quarter of the exam. Material written before December 2026 gives two of them 3% each ([what changed](../README.md#what-changed-in-december-2026)).
 - Relying on habits from older models: temperature 0 for determinism, `budget_tokens` for thinking, prefill for JSON, and forced tool choice are all rejected by the newest models.
 - Knowing the API but not the economics: cache breakpoints placed by change cadence, batching, and effort come before any tier downgrade.
 - Letting the credential lapse: renewal is free before the 12-month mark and a full-price proctored exam after it.
@@ -59,15 +58,15 @@ The new blueprint spreads the weight. API mechanics fall from a third of the exa
 ## Resources
 
 **Official (free):**
-- [Claude Certified Developer - Foundations](https://anthropic-partners.skilljar.com/claude-certified-developer-foundations-certification) on the Anthropic Partner Academy: both exam guides, the prep course, and registration
+- [Claude Certified Developer - Foundations](https://anthropic-partners.skilljar.com/claude-certified-developer-foundations-certification) on the Anthropic Partner Academy: the exam guide, the prep course, and registration
 - [Claude Developer Platform docs](https://platform.claude.com/docs) and [Claude Code docs](https://code.claude.com/docs)
 
 **Free articles:**
-- [What changes on December 7](https://preporato.com/blog/ccdv-f-exam-changes-december-2026)
+- [What changed in December 2026](https://preporato.com/blog/ccdv-f-exam-changes-december-2026)
 - [CCDV-F complete guide](https://preporato.com/blog/claude-certified-developer-foundations-complete-guide-2026)
 - [4-week study plan](https://preporato.com/blog/ccdv-f-study-plan-4-week-preparation-2026)
 - [CCDV-F vs CCA-F: which to take](https://preporato.com/blog/ccdv-f-vs-cca-f-which-claude-certification-2026)
 
 **Practice:**
 - [30 practice questions with explanations](./practice-questions.md) in this repo (free)
-- [The CCDV-F page on Preporato](https://preporato.com/certificates/claude-certified-developer-foundations): free sample questions, then (paid) full-length timed practice tests on both blueprints, a 500-card flashcard deck, and auto-graded hands-on projects
+- [The CCDV-F page on Preporato](https://preporato.com/certificates/claude-certified-developer-foundations): free sample questions, then (paid) full-length timed practice tests, a 500-card flashcard deck, and auto-graded hands-on projects

@@ -387,7 +387,7 @@
       "answer": [
         "a"
       ],
-      "explanation": "Details from another work stream are the signature of memory accumulated across clients, so the fix is to clean that memory and separate the work streams ({a}). An instruction ({b}) papers over context that shouldn't be shared at all. A stronger model ({c}) doesn't change what Claude remembers. The knowledge files ({d}) haven't changed, so they can't explain the new behavior."
+      "explanation": "Details from another work stream are the signature of memory accumulated across clients, so the fix is to clean that memory and separate the work streams ({a}). Each Project has its own memory; turn off its \"Use account memory\" setting as well, or general memories still reach it. An instruction ({b}) papers over context that shouldn't be shared at all. A stronger model ({c}) doesn't change what Claude remembers. The knowledge files ({d}) haven't changed, so they can't explain the new behavior."
     },
     {
       "domain": "d5",
@@ -459,7 +459,7 @@
         "a",
         "b"
       ],
-      "explanation": "Decisions that affect people's livelihoods ({a}) or legal standing ({b}) need a qualified human to own them, however good the draft looks. {c}, {d} and {e} are drafting and organizing work where a person still chooses what to use."
+      "explanation": "Decisions that affect people's livelihoods ({a}) or legal standing ({b}) need a qualified human to own them, however good the draft looks. Anthropic's Usage Policy asks for the same: a qualified person reviews such a recommendation before it is used or sent, and the person affected is told that AI was involved. {c}, {d} and {e} are drafting and organizing work where a person still chooses what to use."
     },
     {
       "domain": "d6",

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Banner and social preview</title>
+<style>
+/* Source of assets/banner.png and assets/social-preview.png.
+   Fonts: Nunito (title), Inter (text), JetBrains Mono (labels); install them before you render.
+   Render with headless Chrome from the repo root:
+     chromium --headless --hide-scrollbars --force-device-scale-factor=1.2 --window-size=2000,700 \
+       --screenshot=assets/banner.png "file://$PWD/scripts/banner.html"
+     chromium --headless --hide-scrollbars --window-size=1280,640 \
+       --screenshot=assets/social-preview.png "file://$PWD/scripts/banner.html#social" */
+* { margin: 0; box-sizing: border-box; }
+html, body { overflow: hidden; background: #0B0B0C; }
+.art { position: relative; width: 2000px; height: 700px; color: #fff; font-family: Inter, "Helvetica Neue", Arial, sans-serif;
+  background-color: #0B0B0C; background-image:
+    radial-gradient(33% 44% at 72% 108%, rgba(204,120,92,.42), transparent 100%),
+    radial-gradient(24% 34% at 0% 0%, rgba(42,133,255,.17), transparent 100%),
+    radial-gradient(circle at 2px 2px, rgba(255,255,255,.075) 1.8px, transparent 3px),
+    linear-gradient(#141416, #0A0A0B);
+  background-size: auto, auto, 30.2px 30.2px, auto; }
+.copy { position: absolute; left: 61px; top: 80px; width: 1000px; }
+.kicker { font: 700 19px/1.35 "JetBrains Mono", monospace; letter-spacing: .185em; text-transform: uppercase; color: #A3CFFF; }
+h1 { font: 900 87px/85px Nunito, Inter, Arial, sans-serif; letter-spacing: -.015em; margin-top: 30px; }
+.what { font-size: 27.7px; line-height: 40px; color: #D4D4D4; margin-top: 42px; width: 600px; }
+.url { font: 700 19.4px/1.35 "JetBrains Mono", monospace; color: #A8A8A8; margin-top: 41px; }
+.cards { position: absolute; left: 1126px; top: 164px; width: 830px; display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; }
+.card { width: 253px; height: 177px; border: 1px solid rgba(255,255,255,.12); border-radius: 16px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  box-shadow: 0 14px 40px rgba(0,0,0,.45); background-color: #121214; background-image:
+    radial-gradient(60% 38% at 50% 104%, rgba(204,120,92,.4), transparent 100%),
+    radial-gradient(circle at 2px 2px, rgba(255,255,255,.07) 1.8px, transparent 3px);
+  background-size: auto, 15px 15px; }
+.card b { font: 900 53px/1 Nunito, Inter, Arial, sans-serif; }
+.card span { font: 700 11.6px/1.3 "JetBrains Mono", monospace; letter-spacing: .165em; text-transform: uppercase; color: #8FB8F6; margin-top: 15px; white-space: nowrap; }
+
+.social .art { width: 1280px; height: 640px; background-size: auto, auto, 24px 24px, auto; }
+.social .copy { left: 48px; top: 111px; width: 540px; }
+.social .kicker { font-size: 14.2px; letter-spacing: .185em; }
+.social h1 { font-size: 68px; line-height: 66px; margin-top: 22px; }
+.social .what { font-size: 21.6px; line-height: 31.5px; margin-top: 31px; width: 470px; }
+.social .url { font-size: 15.1px; margin-top: 30px; }
+.social .cards { left: 604px; top: 174px; width: 636px; gap: 14px; }
+.social .card { width: 198px; height: 139px; border-radius: 13px; background-size: auto, 12px 12px; }
+.social .card b { font-size: 41.5px; }
+.social .card span { font-size: 9px; margin-top: 11px; }
+</style>
+</head>
+<body>
+<div class="art">
+  <div class="copy">
+    <p class="kicker">Open source · Updated December 2026</p>
+    <h1>Claude<br>Certification<br>Guide</h1>
+    <p class="what">Study guides, 150 practice questions and a practice test for all five Anthropic Claude certifications.</p>
+    <p class="url">github.com/preporato/claude-certification-guide</p>
+  </div>
+  <div class="cards">
+    <div class="card"><b>CCAO-F</b><span>Associate · Foundations</span></div>
+    <div class="card"><b>CCDV-F</b><span>Developer · Foundations</span></div>
+    <div class="card"><b>CCA-F</b><span>Architect · Foundations</span></div>
+    <div class="card"><b>CCDV-P</b><span>Developer · Professional</span></div>
+    <div class="card"><b>CCAR-P</b><span>Architect · Professional</span></div>
+  </div>
+</div>
+<script>if (location.hash === "#social") document.documentElement.className = "social";</script>
+</body>
+</html>

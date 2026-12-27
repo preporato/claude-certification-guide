@@ -142,7 +142,7 @@ A summarization service is getting 429 errors. Its dashboard shows requests at 3
 <details>
 <summary>Answer</summary>
 
-**B.** The binding constraint is input tokens (requests sit at 30% of their limit), and the repeated document is the bulk of them; on most models cache reads don't count toward the input-token limit, so caching raises throughput and cuts cost (B). More requests per minute (A) raises a limit the service isn't near, splitting (D) sends the same tokens in more requests, and retries (C) add load without changing the token volume.
+**B.** The binding constraint is input tokens (requests sit at 30% of their limit), and the repeated document is the bulk of them; by default cache reads don't count toward the input-token limit, so caching raises throughput and cuts cost (B). More requests per minute (A) raises a limit the service isn't near, splitting (D) sends the same tokens in more requests, and retries (C) add load without changing the token volume.
 
 </details>
 
@@ -561,7 +561,7 @@ A nightly CI job runs `claude -p` with flags and an MCP configuration defined in
 <details>
 <summary>Answer</summary>
 
-**A.** Scripted runs should load only the configuration the pipeline intends, and `--bare` skips locally discovered hooks, plugins, MCP servers, and CLAUDE.md files (A). Continuing yesterday's session (B) adds more uncontrolled state, bypassing permissions (D) removes safety checks without fixing the configuration drift, and wiping the home directory (C) is a fragile partial fix.
+**A.** Scripted runs should load only the configuration the pipeline intends, and `--bare` skips locally discovered hooks, plugins, MCP servers, and CLAUDE.md files (A). Continuing yesterday's session (B) adds more uncontrolled state, bypassing permissions (D) removes the approval step, and the stray hooks and `CLAUDE.md` still load, and wiping the home directory (C) is a fragile partial fix.
 
 </details>
 

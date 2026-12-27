@@ -450,7 +450,7 @@ A consultant runs all client work in one Project with memory on. This week, a dr
 <details>
 <summary>Answer</summary>
 
-**C.** Details from another work stream are the signature of memory accumulated across clients, so the fix is to clean that memory and separate the work streams (C). An instruction (D) papers over context that shouldn't be shared at all. A stronger model (B) doesn't change what Claude remembers. The knowledge files (A) haven't changed, so they can't explain the new behavior.
+**C.** Details from another work stream are the signature of memory accumulated across clients, so the fix is to clean that memory and separate the work streams (C). Each Project has its own memory; turn off its "Use account memory" setting as well, or general memories still reach it. An instruction (D) papers over context that shouldn't be shared at all. A stronger model (B) doesn't change what Claude remembers. The knowledge files (A) haven't changed, so they can't explain the new behavior.
 
 </details>
 
@@ -541,7 +541,7 @@ Which TWO uses make Claude the decision-maker in a situation where a qualified p
 <details>
 <summary>Answer</summary>
 
-**A and E.** Decisions that affect people's livelihoods (A) or legal standing (E) need a qualified human to own them, however good the draft looks. D, B and C are drafting and organizing work where a person still chooses what to use.
+**A and E.** Decisions that affect people's livelihoods (A) or legal standing (E) need a qualified human to own them, however good the draft looks. Anthropic's Usage Policy asks for the same: a qualified person reviews such a recommendation before it is used or sent, and the person affected is told that AI was involved. D, B and C are drafting and organizing work where a person still chooses what to use.
 
 </details>
 

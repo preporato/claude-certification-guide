@@ -269,7 +269,7 @@ pre { background: #0B0B0C; color: #E9E9E9; font: 500 13px/1.55 var(--mono); padd
       '<div class="card" style="margin-top:16px"><div class="cover" aria-hidden="true"><b>' + esc(b.code) + '</b><span>' + esc(roleLine(b)) + '</span></div></div>' +
       '<h1>' + esc(b.code) + ' practice test</h1>' +
       '<p class="lead">' + b.questions.length + ' questions for ' + esc(b.name) + ', spread across the exam’s ' + b.domains.length + ' domains by their official weights. ' +
-      multi + ' of them ask for more than one answer, as the exam does; those count only when every choice is right.</p>' +
+      (multi ? multi + ' of them ask for more than one answer, as the exam does; those count only when every choice is right.' : 'Each question has one correct answer, as on the exam.') + '</p>' +
       (best ? '<p class="best">Your best so far: ' + best.correct + ' of ' + best.total + '</p>' : '') +
       '<div class="row">' +
         '<button class="btn btn-dark btn-grow" data-start="' + b.id + '" data-mode="timed">Timed test (' + b.minutes + ' minutes)</button>' +

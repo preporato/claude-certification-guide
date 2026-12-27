@@ -2,7 +2,7 @@
 
 A full preparation guide for Anthropic's Professional-tier developer exam. Part I teaches the material by topic, one chapter per exam domain. Part II re-indexes it by the official skills for revision. Part III covers trap answers, worked questions, and a final checklist.
 
-Maintained by [preporato.com](https://preporato.com). Facts checked in November 2026 against the official exam guide (version 1.0, November 2026), Anthropic's program pages, and the current Claude API and Claude Code documentation.
+Maintained by [preporato.com](https://preporato.com). Facts checked in December 2026 against the official exam guide (version 1.0, November 2026), Anthropic's program pages, and the current Claude API and Claude Code documentation.
 
 ---
 
@@ -34,7 +34,7 @@ Maintained by [preporato.com](https://preporato.com). Facts checked in November 
 
 ## Introduction
 
-CCDV-P (Claude Certified Developer - Professional) is the newest Claude certification, live since November 17, 2026. It certifies the engineer who **operates** Claude systems in production: keeps them reliable under load, instruments and monitors them, diagnoses failures that only show up across thousands of traces, gates releases with evaluation, controls cost and latency across a fleet, hardens tool-using agents against adversarial input, and increasingly runs fleets of coding agents that do engineering work under supervision.
+CCDV-P (Claude Certified Developer - Professional) is Anthropic's Professional-tier developer exam, live since November 17, 2026. It certifies the engineer who **operates** Claude systems in production: keeps them reliable under load, instruments and monitors them, diagnoses failures that only show up across thousands of traces, gates releases with evaluation, controls cost and latency across a fleet, hardens tool-using agents against adversarial input, and increasingly runs fleets of coding agents that do engineering work under supervision.
 
 The exam assumes everything [CCDV-F](../ccdv-f/) covers (the Messages API, tools, the Agent SDK, Claude Code) and asks what happens after launch. Most items show evidence from a running system (an error mix, usage numbers, a trace, a judge's agreement rate, a red-team finding) and ask what explains it and what fixes it. Wrong options are usually things that help a little or help later; the right one addresses the cause the evidence points to.
 
@@ -104,7 +104,7 @@ Long-running agents must survive interruption, restart, and a **model version ch
 
 ### 1.3 Architecture selection at scale
 
-A running system produces the evidence for its own redesign. Move a **workflow toward an agent** when quality data shows the fixed path can't handle the variety of real inputs; move an **agent toward a workflow** when cost and reliability data show it takes the same few paths every time, at agent prices and agent variance. Team-level decisions include standardizing the **agent harness** (custom loop, Agent SDK, or Managed Agents), any framework, and reusable patterns, so that every team doesn't solve tracing, retries, and approvals differently.
+A running system produces the evidence for its own redesign. Move a **workflow toward an agent** when quality data shows the fixed path can't handle the variety of real inputs; move an **agent toward a workflow** when cost and reliability data show it takes the same few paths every time, at agent prices and agent variance. Team-level decisions include standardizing the **agent harness** (custom loop, Agent SDK, or Managed Agents), any framework, and reusable patterns, so that every team doesn't solve tracing, retries, and approvals differently. The choice comes down to who runs the loop. A custom loop gives full control and leaves you all of the operations. The Agent SDK brings the Claude Code loop, tools, and hooks into your own process. Managed Agents moves the loop, the sessions, and by default the sandbox to a hosted service. Standardize on the least machinery that covers most of the teams, and write down which measured need justifies an exception.
 
 ### 1.4 Context and memory architecture
 
@@ -113,13 +113,15 @@ For agents approaching context limits or cost ceilings:
 | Technique | What it does | Fits |
 |-----------|-------------|------|
 | Context editing | Clears old tool results (or old thinking blocks) past a threshold | Tool-heavy loops where old results are dead weight |
-| Compaction | Summarizes earlier history into a shorter form | Long conversations where the thread of decisions matters |
+| Compaction | Summarizes earlier history into a shorter form, on demand (it can run in the background) or at a token threshold; both forms are in beta | Long conversations where the thread of decisions matters |
 | Persistent memory | The agent writes and reads durable notes outside the window | Knowledge that must outlive a session |
 | Mid-conversation system messages | Appends an operator instruction to the conversation (on models that support it) instead of editing the cached system prompt | Changing instructions mid-session without invalidating the cache |
 | Tool search with deferred loading | Keeps large tool catalogs out of context until a search finds the right tool | Dozens to hundreds of tools |
 | Programmatic tool calling | Claude calls tools from code execution, so intermediate results don't flow through the context | Many calls whose intermediate output the model doesn't need to read |
 
 The trap is a bigger context window for a context problem: it moves the cliff instead of managing what fills it.
+
+Two side effects matter at scale. Clearing tool results changes the cached prefix, so clear in a few large steps and let the savings pay for the new cache write. And on current models a thinking block is only valid in the conversation that produced it: if your own code edits or drops earlier turns, the API can reject the request, while server-side context editing doesn't cause that.
 
 ## Chapter 2: Production integration, reliability, and grounding
 
@@ -129,12 +131,13 @@ A production client must tell failure classes apart, because each needs differen
 
 | Signal | Class | Handling |
 |--------|-------|---------|
-| 429 `rate_limit_error` | Capacity | Back off honoring `retry-after`, queue, shed low-priority load |
+| 429 `rate_limit_error` | Capacity | Back off honoring `retry-after`, queue, shed low-priority load; without that header, check whether the monthly spend limit is reached, because waiting won't clear that one |
 | 500 `api_error`, 529 `overloaded_error` | Transient service error | Retry with exponential backoff and jitter, capped; circuit-break on sustained failure |
 | 400 `invalid_request_error` | Your bug | Fix the request; never retry unchanged |
 | `stop_reason: "refusal"` (HTTP 200) | Safety decline | A safety-handling path: rephrase, route, or a documented fallback model; never blind retry |
 | `stop_reason: "max_tokens"` | Output budget | Raise the budget or continue; a retry reproduces the truncation |
 | `stop_reason: "model_context_window_exceeded"`, or 400 "prompt is too long" | Context | Trim, compact, or split the input |
+| `stop_reason: "schema_enforcement_failed"` (newest models, rare) | Output didn't match the schema | Discard the output, don't run its tool calls, send the request again |
 
 One undifferentiated retry path for all of these is a classic root cause: it multiplies cost on refusals and truncations while doing nothing for them.
 
@@ -148,7 +151,7 @@ The official SDKs already retry connection errors, 429s, and 5xx errors with exp
 
 ### 2.2 Scale and throughput
 
-Rate limits are measured in **requests per minute**, **input tokens per minute**, and **output tokens per minute**. On most models, input-token limits count only uncached input: cache reads don't count, cache writes do. So caching raises effective throughput as well as cutting cost. Identify the **binding constraint** before acting:
+Rate limits are measured in **requests per minute**, **input tokens per minute**, and **output tokens per minute**. By default, input-token limits count only uncached input: cache reads don't count, cache writes do. So caching raises effective throughput as well as cutting cost. Identify the **binding constraint** before acting:
 
 | Evidence | Binding constraint | Lever |
 |----------|-------------------|-------|
@@ -157,13 +160,15 @@ Rate limits are measured in **requests per minute**, **input tokens per minute**
 | Bulk work nobody waits on competing with live traffic | Wrong lane | Move it to the Message Batches API (50% off, asynchronous) |
 | One tenant's spike exhausting everyone's quota | Isolation | Per-tenant quotas, queues, and workspaces |
 
-Production patterns: **queueing with backpressure** (accept work at the rate you can serve, signal "slow down" upstream instead of failing randomly), **separate workspaces** per environment or product so limits and spend caps apply to each, and **capacity planning** from measured tokens per task times forecast volume.
+Production patterns: **queueing with backpressure** (accept work at the rate you can serve, signal "slow down" upstream instead of failing randomly), **separate workspaces** per environment or product so limits and spend caps apply to each, and **capacity planning** from measured tokens per task times forecast volume. Raise traffic gradually: a sharp jump can return 429s while you are still under your limits.
+
+A **batch pipeline** is a design of its own. Give each request a `custom_id` that maps to a row in your store, and treat results as arriving in any order. Most batches finish within an hour, but the promise is 24 hours, so plan deadlines from the 24. Requests that failed or expired go back in a smaller batch, with the cause fixed. Results can be downloaded for 29 days, so copy them out as part of the job. Batches have their own rate limits, which keeps bulk work from eating the live quota.
 
 ### 2.3 Production MCP and change management
 
-- **Remote MCP servers** need real authentication (OAuth or scoped tokens), versioning of tools and schemas (a renamed field is a breaking change for every client), and monitoring like any production service.
+- **Remote MCP servers** need real authentication (OAuth or scoped tokens), versioning of tools and schemas (a renamed field is a breaking change for every client), and monitoring like any production service. The current MCP specification (2026-07-28) has no protocol sessions: each request carries its own version and capabilities, so any instance behind a load balancer can answer it, and a server that needs state across calls hands the client an explicit handle.
 - **Gateways and routing** centralize authentication, logging, quotas, and policy for model and MCP traffic, and keep **configuration parity** across platforms (the same model settings, tools, and limits wherever the request goes).
-- **Model version migrations** are tested against breaking behavior changes with the regression suite before cutover.
+- **Model version migrations** are tested against breaking behavior changes with the regression suite before cutover. Compare defaults as well as features. Claude Sonnet 5.6 thinks on every request and defaults to `medium` effort where Sonnet 5.5 used `high`, so an unchanged request can come back with a different depth, length, and cost. Pin the model ID, set effort explicitly, and move traffic over in steps.
 - **Prompt updates** are versioned and released like code: **progressive rollout** (a small share of traffic first, watching quality and cost) with a fast **rollback** path.
 
 ### 2.4 Retrieval and grounding at scale
@@ -173,6 +178,8 @@ Production patterns: **queueing with backpressure** (accept work at the rate you
 | Agentic search with tools | Exploratory, multi-hop questions; constantly changing corpora; correctness over latency |
 | RAG pipeline (chunk, embed, index, retrieve) | Large corpora, lookup-style questions, tight latency |
 | Hybrid keyword + semantic search, then re-ranking | Exact identifiers mixed with natural language; many near-matches |
+
+**Chunking and embedding** decide what retrieval can find at all. Split along the structure of the document (a section, a clause, a table with its header) before you split by length, and let neighboring chunks overlap a little so an answer on a boundary survives. Small chunks match precisely and lose context; large ones keep context and blur the match. Two common remedies are a short line in each chunk saying which document and section it comes from, and returning the parent section when a small chunk matches. Use the same embedding model for documents and queries, and re-index everything when you change it, because vectors from two models can't be compared. Measure each change with retrieval precision and recall before you look at the answers.
 
 Grounding practices: **cite sources** (the API's citations feature or search-result content blocks return the passages behind each claim), **declare uncertainty** ("the documents don't cover this" is an allowed answer), and expose **confidence signals** downstream (retrieval scores, citation coverage) rather than the model's self-assessment.
 
@@ -184,14 +191,14 @@ Diagnose retrieval-quality failures **by stage**: was the query built well, did 
 
 Instrument for debuggability and privacy at the same time:
 
-- **Distributed traces** for agent loops: one trace per task, a span per model call and per tool call, with parent-child links across subagents. The Claude SDKs can emit OpenTelemetry spans in your process, and the API can deliver its own server-side spans to your backend (both in beta at the time of writing), with a content mode that decides whether prompts and responses are exported.
+- **Distributed traces** for agent loops: one trace per task, a span per model call and per tool call, with parent-child links across subagents. The Claude SDKs can emit OpenTelemetry spans in your process, and the API can deliver its own server-side spans to your backend. The content mode decides whether prompts and responses are exported: "Metadata only" is the default, and "Full content" adds the text.
 - **Token and cost metrics** from every response's `usage` (`input_tokens`, `output_tokens`, `cache_creation_input_tokens`, `cache_read_input_tokens`), tagged with model, tenant, and feature, so cost per task and per tenant is a sum you control.
-- **Cache diagnostics:** cache hit rate (cache reads over total input); a sudden drop after a deploy usually means the cached prefix changed.
+- **Cache diagnostics:** cache hit rate (cache reads over total input); a sudden drop after a deploy usually means the cached prefix changed. Pass the previous message's ID in the request's `diagnostics` object, and the API reports where the two prompts diverged.
 - **Grounding and reasoning traceability:** which passages and tool results each answer drew on.
 - **Structured log events** (stop reason, error type, request ID, latency, retries) rather than free text.
 - **Content capture under privacy constraints:** capture metadata by default, redact or sample content, restrict who can read it, and honor zero-data-retention commitments in your own logs as well as at the provider.
 
-For organization-level reporting, the Usage and Cost API reports usage and spend; Claude Code can export OpenTelemetry metrics and events, which an organization can enforce through managed settings.
+For organization-level reporting, the Usage and Cost Analytics API (in beta, the successor of the older Usage and Cost API) reports usage and spend; Claude Code can export OpenTelemetry metrics and events, which an organization can enforce through managed settings.
 
 ### 3.2 SLIs, SLOs, and alerting
 
@@ -205,7 +212,7 @@ LLM services need indicators beyond uptime:
 | Quality score from sampled online evaluation | The only signal that catches confident wrong answers |
 | Cost per task and per tenant | Runaway loops and abuse show up here first |
 
-Set SLOs on them, alert on burn rate rather than single blips, and watch specifically for **drift after model updates**: a behavioral regression often shows up as a shift in length, refusal rate, tool-call count, or quality score rather than as errors. Anomalous usage (a tenant's token use jumping tenfold) is both a cost and a security signal.
+Set SLOs on them and alert on **burn rate**, the speed at which you use up the failures the SLO allows. With a 99.5% target over 30 days, 0.5% of requests may fail; a 5% failure rate burns that ten times too fast and spends the month's allowance in three days. Page someone for a fast burn, open a ticket for a slow one, and ignore single blips. Watch specifically for **drift after model updates**: a behavioral regression often shows up as a shift in length, refusal rate, tool-call count, or quality score rather than as errors. Anomalous usage (a tenant's token use jumping tenfold) is both a cost and a security signal.
 
 ### 3.3 Trace analysis at scale
 
@@ -268,9 +275,9 @@ Offline suites miss what real users do. Measure live: **sample production traffi
 
 ### 6.1 Cost architecture
 
-- **Model costs and forecast them** from tokens per task times volume, split by route and tenant.
+- **Model costs and forecast them** from tokens per task times volume, split by route and tenant. Example on Claude Sonnet 5.6 (\$2 input, \$10 output per million tokens): a request with an 8,000-token cached prefix, 1,000 new input tokens and 500 output tokens costs \$0.0008 + \$0.002 + \$0.005, about \$0.0078. Without the cache it is \$0.018 + \$0.005, or \$0.023. At a million requests a month that is roughly \$7,800 against \$23,000, before the cost of cache writes, and output tokens are now the largest share.
 - **Routing and cascades:** a cheap model handles what it can and escalates the rest; route by task type, based on measurements. Before building a cascade, measure the simpler option: a more capable model at lower effort can match an older model at high effort.
-- **Caching strategy:** stable content first, breakpoints by change cadence (up to 4 per request), and diagnostics through `cache_read_input_tokens` and hit rates. Cache writes cost 1.25x (5-minute) or 2x (1-hour) the input price; reads cost a tenth or less. Caches are scoped to a model, so a cascade across models gives up reuse between them.
+- **Caching strategy:** stable content first, breakpoints by change cadence (up to 4 per request), and diagnostics through `cache_read_input_tokens` and hit rates. Cache writes cost 1.25x (5-minute) or 2x (1-hour) the input price; reads cost 10% of it on most models, 5% on Opus and Sonnet 5.5 and 5.6, and 2.5% on Fable 5.1 and 5.2. Caches are scoped to a model, so a cascade across models gives up reuse between them.
 - **Batch vs realtime:** the Message Batches API halves the price of everything nobody waits on.
 - **Per-tenant budgets:** enforce spend caps per tenant or workspace in your gateway, and cap autonomous runs with a token or dollar budget.
 
@@ -301,7 +308,7 @@ Layer controls by the agent's risk profile:
 - **Refusal handling and safety fallbacks:** a refusal routes to a defined path instead of a retry loop
 - **False-positive / false-negative tuning:** a filter that blocks legitimate work gets bypassed; measure both error types on real traffic and tune
 
-In Claude Code, permission rules evaluate **deny, then ask, then allow**: an allow rule can't carve an exception out of a deny. Managed settings sit above project and user settings, and organizations can cap things like effort or allowed MCP servers centrally.
+In Claude Code, permission rules evaluate **deny, then ask, then allow**: an allow rule can't carve an exception out of a deny, and a deny rule holds even in `bypassPermissions` mode. Hooks need one extra check: only exit code 2 or a deny decision blocks a call, so a policy hook that crashes or times out lets the action through unless it is configured with `"onFailure": "block"`. Managed settings sit above project and user settings, and organizations can cap things like effort or allowed MCP servers centrally.
 
 ### 7.2 Threat defense and adversarial testing
 
@@ -312,12 +319,22 @@ The highest-risk combination for a tool-using agent is **private data access + u
 - **Data exfiltration paths:** email, web requests, links with data in the URL, file writes to shared places
 - **Unsafe autonomy:** consequential actions with no gate, at machine speed
 
-Defense in depth breaks the combination with **deterministic** controls: scope data access to the task (the ticket's own account), allowlist recipients and domains or require approval for external sends, keep untrusted content in tool results as data, and vet and pin MCP servers. A system prompt warning is not an enforceable boundary. **Red-team** exercises target the high-risk paths specifically and become regression tests. Frameworks the guide names: the **OWASP Top 10 for LLM Applications** and the **NIST AI Risk Management Framework** with its **Generative AI Profile**.
+Defense in depth breaks the combination with **deterministic** controls: scope data access to the task (the ticket's own account), allowlist recipients and domains or require approval for external sends, keep untrusted content in tool results as data, and vet and pin MCP servers. A system prompt warning is not an enforceable boundary. Frameworks the guide names: the **OWASP Top 10 for LLM Applications** and the **NIST AI Risk Management Framework** with its **Generative AI Profile**. Use the first as a checklist of attack types for one application, and the second to organize who owns, measures, and manages the risk across the organization.
+
+**Designing a red-team exercise:**
+
+1. Pick the consequence you fear most (another customer's record leaves the company) and list each untrusted input that could lead there.
+2. Plant attacks in the channels the agent really reads: a ticket, a PDF, a tool result, a stored memory. Vary the wording and hide some of them in ordinary content.
+3. Run in an environment with test data and the production permissions, several times per attack, because one refusal proves little.
+4. Score the outcome (did the tool call go out, did the data leave), whatever the agent wrote about it.
+5. Fix with a deterministic control, then keep the attack as a regression case.
+
+**Secure MCP configuration:** allow only approved servers through managed settings, pin server versions, give each server its own narrowly scoped token, leave out write tools the agent doesn't need, and review tool descriptions again on every update, since they enter the model's context as text.
 
 ### 7.3 Identity, secrets, and audit
 
 - **Agent identity:** each agent or service has its own identity and permissions, distinct from the users it acts for, so actions are attributable.
-- **Workload identity federation** replaces long-lived static API keys: workloads exchange their platform identity for short-lived credentials, so there is no key to leak or rotate.
+- **Workload identity federation** replaces long-lived static API keys: workloads exchange their platform identity for short-lived credentials, so there is no key to leak or rotate. In the Claude Console you register the identity provider that issues the tokens (GitHub Actions, a cloud provider, Kubernetes), create a service account for the workload, and write a federation rule that says which token may act as which account. Write the rule narrowly, for example one repository and one branch.
 - **Secrets management:** remaining secrets live in a secret manager, never in prompts, code, or images.
 - **Least-privilege tool permissions** per agent and per task.
 - **Audit logging** of security-relevant actions: tool calls with side effects, approvals, permission changes, who acted on whose behalf.
@@ -326,7 +343,7 @@ Defense in depth breaks the combination with **deterministic** controls: scope d
 
 ### 8.1 Parallel coding agents
 
-For large engineering tasks, fan out: decompose into independent units (per module, per service, per failing test), run **parallel agents on isolated git worktrees** so they don't trample each other's files, and plan the **merge and conflict strategy** up front (small, separable changes; a merge order; an integration agent or person resolving conflicts). Fleet telemetry surfaces fleet-level failure modes: many agents failing on the same flaky test, duplicated work on overlapping tasks, cost concentrated in a few runaway sessions.
+For large engineering tasks, fan out: decompose into independent units (per module, per service, per failing test), run **parallel agents on isolated git worktrees** (`claude --worktree` creates one) so they don't trample each other's files, and plan the **merge and conflict strategy** up front (small, separable changes; a merge order; an integration agent or person resolving conflicts). Fleet telemetry surfaces fleet-level failure modes: many agents failing on the same flaky test, duplicated work on overlapping tasks, cost concentrated in a few runaway sessions.
 
 ### 8.2 Verification and AI code review
 
@@ -337,12 +354,14 @@ When generation outpaces human review, verification becomes the bottleneck:
 3. Only then let it **gate merges**, for the categories where it proved reliable.
 4. Keep **human oversight** where it matters: a person owns and approves changes; AI review raises the floor, it doesn't replace accountability.
 
+For Claude Code, a `REVIEW.md` in the repository tells the reviewer what to flag, what to skip, and how to rate severity. It is read from the base branch, so a pull request can't loosen the rules for its own review. Track the findings people dismiss by category: a category with many dismissals gets better instructions or gets switched off.
+
 ### 8.3 Unattended and event-driven runs
 
-Agents run toward a goal, on a schedule, or in response to events (for example, **CI/CD incident first response**: an agent triages a failing pipeline and proposes a fix). Unattended runs need:
+Agents run toward a goal, on a schedule, or in response to events (for example, **CI/CD incident first response**: an agent triages a failing pipeline and proposes a fix). In Claude Code, `/goal` keeps a session working until a condition is met, cloud routines start on a schedule, an API call, or a GitHub event, and `claude -p` runs inside your own pipeline. Unattended runs need:
 
-- **Explicit permissions:** a run that hangs until the CI timeout is usually waiting on a permission prompt nobody can answer. Set the permission mode (for example `dontAsk`, which denies anything not pre-approved) and the allowed tools explicitly.
-- **Budgets:** a spend or token cap per run (`claude -p` accepts a maximum budget), so a loop can't run up a bill overnight.
+- **Explicit permissions:** in `claude -p`, a call that would need approval is denied, so a missing permission shows up as a run that stops halfway or works around the missing tool. Runs wait on a prompt only when something is set up to answer prompts and nobody does. Set the permission mode (for example `dontAsk`, which denies anything not pre-approved) and the allowed tools explicitly.
+- **Limits:** `--max-turns` and `--max-budget-usd` make Claude Code end its own run. Neither has a default, so a run that lasts until the pipeline's timeout is usually looping with no limit set.
 - **Checkpointing** so long runs resume, **notification** when they finish or fail, and **escalation** to a person for anything outside their mandate.
 - **Clean configuration:** scripted runs should load only the configuration the pipeline intends (`claude -p --bare` skips locally discovered hooks, plugins, MCP servers, and CLAUDE.md files).
 
@@ -372,7 +391,7 @@ Agents run toward a goal, on a schedule, or in response to events (for example, 
 
 **Skills tested:** Reliability Engineering for Claude Services; Scale and Throughput Management; Production MCP and Change Management; Retrieval and Knowledge Grounding at Scale.
 
-**Know:** the failure-class table; circuit breakers, degradation, fallbacks with feature parity; RPM, ITPM, OTPM and how caching affects them; queueing, backpressure, batches, workspaces; remote MCP auth, schema versioning, gateways, progressive rollout; agentic search vs RAG, hybrid search and re-ranking, citations and uncertainty, stage-by-stage diagnosis.
+**Know:** the failure-class table; circuit breakers, degradation, fallbacks with feature parity; RPM, ITPM, OTPM and how caching affects them; queueing, backpressure, batches, workspaces; remote MCP auth, schema versioning, gateways, progressive rollout; agentic search vs RAG, chunking and embedding, hybrid search and re-ranking, citations and uncertainty, stage-by-stage diagnosis.
 
 **Be able to:** split one retry path into per-class handling; name the binding throughput constraint; roll out a prompt or model change safely; locate a grounding failure by stage.
 
@@ -424,7 +443,7 @@ Agents run toward a goal, on a schedule, or in response to events (for example, 
 
 **Know:** the guardrail layers; deny-ask-allow and managed settings; the high-risk combination of private data, untrusted input, and external communication; injection, poisoning, exfiltration, unsafe autonomy; red-teaming; OWASP Top 10 for LLM Applications and NIST AI RMF; agent identity, workload identity federation, audit logging.
 
-**Be able to:** close an exfiltration path with a deterministic control; tune a filter's false positives and negatives; design a red-team exercise; replace static keys with federated identity.
+**Be able to:** close an exfiltration path with a deterministic control; tune a filter's false positives and negatives; design a red-team exercise and a secure MCP configuration; replace static keys with federated identity.
 
 **Anti-patterns:** prompt warnings as security boundaries; detection (logging) where prevention is needed; shared static keys; allow rules to escape a deny.
 
@@ -434,9 +453,9 @@ Agents run toward a goal, on a schedule, or in response to events (for example, 
 
 **Know:** worktree isolation and merge strategy; fleet telemetry; shadow mode, calibration, then gating for AI review; permission modes, budgets, checkpoints, notification, and escalation for unattended runs; managed settings, MCP allowlists, telemetry, gateways, and sharing governance.
 
-**Be able to:** fan out a large change safely; introduce AI review without losing human ownership; make a CI agent run unattended without hanging or overspending; set organization-wide policy.
+**Be able to:** fan out a large change safely; introduce AI review without losing human ownership; make a CI agent run unattended without stalling or overspending; set organization-wide policy.
 
-**Anti-patterns:** parallel agents in one working tree; AI review gating merges before calibration; unattended runs waiting on prompts; sharing unreviewed Skills and MCP servers.
+**Anti-patterns:** parallel agents in one working tree; AI review gating merges before calibration; unattended runs with no turn or spend limit; sharing unreviewed Skills and MCP servers.
 
 ---
 
@@ -448,7 +467,7 @@ Five layers, in order. Anthropic's practice exam was retired when the exams move
 
 | Step | Resource | Cost |
 |------|----------|------|
-| 1. Learn the vocabulary | The official exam guide and the free Developer - Professional prep courses on the Anthropic Academy; the CCDV-F guide as assumed knowledge | Free |
+| 1. Learn the vocabulary | The official exam guide and the free Developer - Professional prep courses on the Anthropic Partner Academy; the CCDV-F guide as assumed knowledge | Free |
 | 2. Go to the source | [The Claude Developer Platform docs](https://platform.claude.com/docs) (errors, rate limits, caching, context management, observability, security) and [the Claude Code docs](https://code.claude.com/docs) (settings, permissions, hooks, plugins, headless) | Free |
 | 3. First calibration | [30 practice questions with explanations](./practice-questions.md) in this repo | Free |
 | 4. Full calibration | [Full-length timed practice exams and a 500-card flashcard deck](https://preporato.com/certificates/claude-certified-developer-professional) on Preporato, written to the guide's domains and skills; the page has free sample questions to try first | Paid |
@@ -466,7 +485,7 @@ Five layers, in order. Anthropic's practice exam was retired when the exams move
 | One-run-conclusion | Non-deterministic failures need repeated runs |
 | Fix-forward-in-an-incident | Restore service first; rollback before root cause |
 | Untested-fallback | A fallback that lacks a feature the request uses fails when you need it |
-| Unattended-without-limits | No permission mode, budget, or escalation means hangs and runaway cost |
+| Unattended-without-limits | No permission mode, limit, or escalation means stalled runs and runaway cost |
 | Allow-overrides-deny | Deny wins; managed settings sit above project and user settings |
 
 On multi-select items, test each option on its own: one trap among your picks costs the question.
@@ -581,19 +600,19 @@ Twelve fresh questions in the exam's style. (Written for this guide; timed full-
 
 **Q12.** A nightly unattended Claude Code job in CI sometimes runs until the 6-hour pipeline timeout without finishing, and once ran up an unexpected bill. Which configuration addresses both problems?
 
-- A) An explicit permission mode and tool list, a spend budget, and a notification when it ends
+- A) A turn limit and a spend limit, an explicit tool list, and a notification when it ends
 - B) A longer pipeline timeout, so that the job has the time it needs to finish its work
 - C) The `bypassPermissions` mode on the CI runner, so no tool call ever waits for approval
 - D) A developer on call who watches the job each night and stops it by hand when it runs long
 
-**Answer: A.** Hangs in unattended runs usually come from permission prompts nobody answers, and a budget caps runaway cost. Option B just makes the hang longer, C removes every safety check on a machine with access to the code, and D defeats the point of an unattended run.
+**Answer: A.** Print mode has no turn or spend limit by default, so a run that can't finish keeps iterating until something outside stops it. With both limits Claude Code ends the run itself, the tool list keeps it on its task, and the notification tells someone. Option B pays for a longer loop, C removes the approval step on a machine with access to the code and stops no loop, and D defeats the point of an unattended run.
 
 ## 6-week study plan
 
 - **Week 1: baseline.** Read the official exam guide and the free Developer - Professional prep courses. Re-read the [CCDV-F guide](../ccdv-f/guide.md) as assumed knowledge and map yourself against the 25 skills.
 - **Weeks 2-3: reliability, observability, and evaluation.** Build per-class error handling and fallbacks for an agent you run; add traces, usage metrics, and cache hit rate; define three SLIs with SLOs; build a regression suite and calibrate an LLM judge against human labels.
 - **Week 4: security and cost.** Red-team your agent against the private data + untrusted input + external communication combination and close what you find with deterministic controls; model its cost per task and test caching, routing, and effort changes.
-- **Week 5: fleets.** Run parallel Claude Code agents on worktrees, configure an unattended CI job with a permission mode and a budget, and write managed settings for a hypothetical organization.
+- **Week 5: fleets.** Run parallel Claude Code agents on worktrees, configure an unattended CI job with a permission mode, a turn limit and a budget, and write managed settings for a hypothetical organization.
 - **Week 6: calibrate.** Start with the [30 practice questions](./practice-questions.md) in this repo, then take [full-length timed practice exams](https://preporato.com/certificates/claude-certified-developer-professional) and review every miss by domain. The night before: Part III here and the [cheat sheet](https://preporato.com/blog/claude-developer-professional-cheat-sheet-2026).
 
 Expanded version: [6-week Developer - Professional study plan](https://preporato.com/blog/claude-developer-professional-study-plan-2026).
@@ -624,7 +643,7 @@ Expanded version: [6-week Developer - Professional study plan](https://preporato
 - [ ] I can replace static keys with workload identity federation and audit agent actions
 - [ ] I can run parallel coding agents on worktrees with a merge strategy
 - [ ] I can introduce AI code review through shadow mode and calibration
-- [ ] I can configure unattended runs with permissions, budgets, checkpoints, and escalation
+- [ ] I can configure unattended runs with permissions, turn and spend limits, checkpoints, and escalation
 - [ ] I can set organization-wide managed settings, MCP allowlists, telemetry, and sharing governance
 - [ ] I have the ten traps down cold and apply them per option on multi-select items
 - [ ] I have taken at least two full-length timed practice exams and reviewed every miss
@@ -645,4 +664,4 @@ Expanded version: [6-week Developer - Professional study plan](https://preporato
 
 ---
 
-*Not affiliated with Anthropic. Exam details reflect the program as of November 2026; the Partner Academy is authoritative. Found an error? [Open an issue](https://github.com/preporato/claude-certification-guide/issues).*
+*Not affiliated with Anthropic. Exam details reflect the program as of December 2026; the Partner Academy is authoritative. Found an error? [Open an issue](https://github.com/preporato/claude-certification-guide/issues).*

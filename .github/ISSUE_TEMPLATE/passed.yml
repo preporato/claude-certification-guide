@@ -30,7 +30,7 @@ body:
     id: month
     attributes:
       label: Month passed
-      placeholder: "November 2026"
+      placeholder: "December 2026"
     validations:
       required: true
   - type: textarea

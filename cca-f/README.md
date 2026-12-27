@@ -1,6 +1,6 @@
 # CCA-F: Claude Certified Architect - Foundations
 
-The original Anthropic certification (launched March 12, 2026) and the credential for people who build production-grade Claude systems end to end: agentic architectures, multi-agent orchestration, prompt and context engineering for reliability, and the tools and MCP servers agents depend on. Anthropic's current exam guide (version 1.1, November 2026) gives its exam code as **CCAR-F**; most candidates still know it as CCA-F.
+The original Anthropic certification (launched March 12, 2026) and the credential for people who build production-grade Claude systems end to end: agentic architectures, multi-agent orchestration, prompt and context engineering for reliability, and the tools and MCP servers agents depend on. Anthropic's current exam guide (version 1.2, December 2026) gives its exam code as **CCAR-F**; most candidates still know it as CCA-F.
 
 Where [CCDV-F](../ccdv-f/) certifies platform mechanics, CCA-F certifies the assembly of those mechanics into working systems.
 
@@ -10,17 +10,17 @@ Where [CCDV-F](../ccdv-f/) certifies platform mechanics, CCA-F certifies the ass
 >
 > **Download:** [PDF](../downloads/cca-f-study-guide.pdf) · [EPUB](../downloads/cca-f-study-guide.epub), with the practice questions included
 >
-> **At a glance:** 8 chapters · 17 code examples · 12 worked questions · 30 practice questions · ~10,100 words
+> **At a glance:** 8 chapters · 18 code examples · 12 worked questions · 30 practice questions · ~12,800 words
 
 ## Quick facts
 
 | | |
 |---|---|
-| Exam code | CCAR-F in the official guide (version 1.1, November 2026) |
+| Exam code | CCAR-F in the official guide (version 1.2, December 2026) |
 | Price | $125 per attempt |
 | Questions | 60 |
 | Duration | 120 minutes to answer, about 135 minutes of seat time |
-| Question style | Scenario-based multiple choice and multiple response; each item states how many responses to select |
+| Question style | Scenario-based multiple choice |
 | Structure | 4 of 6 published scenarios, picked at random for each sitting |
 | Passing score | 720 on a 100-1000 scaled score |
 | Delivery | Pearson VUE, test center or online proctored |
@@ -40,7 +40,11 @@ Where [CCDV-F](../ccdv-f/) certifies platform mechanics, CCA-F certifies the ass
 | 4. Prompt Engineering & Structured Output | 20% |
 | 5. Context Management & Reliability | 15% |
 
-The domains and weights did not change in the November 2026 guide, and CCA-F is not part of the December 7, 2026 update that changes CCAO-F, CCDV-F, and CCAR-P.
+**What changed in version 1.2.** The domains, weights, length and passing score stayed the same. The guide now lists every item as multiple choice, and it adds material to three tasks, all covered in the study guide:
+
+- **3.1:** permission rules and hooks as enforced configuration, and how to choose between them and CLAUDE.md ([Section 5.4](./guide.md#54-permission-rules-and-hooks-enforced-configuration))
+- **3.6:** `--max-turns`, `--max-budget-usd`, `--system-prompt`, `--append-system-prompt`, and `REVIEW.md` ([Section 5.8](./guide.md#58-cicd-and-headless-mode))
+- **5.1:** sliding windows, and the context that tool definitions consume ([Section 7.2](./guide.md#72-keeping-context-lean))
 
 Two things stand out in this blueprint:
 
@@ -63,7 +67,7 @@ You can't choose your scenarios, so prepare for all six. Practicing only with is
 
 - Underestimating the Claude Code domain. Engineers who build agents through the API alone routinely lose most of a fifth of the exam here.
 - Preparing with definitions instead of systems. The scenario format punishes memorization-first preparation.
-- Mixing up what the exam tests with what the newest models accept. The guide tests `tool_choice` values such as `"any"` for structured extraction, while some of the newest models reject forced tool choice; know both, and the study guide notes where they differ.
+- Mixing up what the exam tests with what the newest models accept. The guide tests `tool_choice` values such as `"any"` for structured extraction, while the current Opus, Sonnet and Fable models reject forced tool choice; know both, and the study guide notes where they differ.
 - Letting the credential lapse after passing: the renewal assessment is free before the 12-month mark, and a full-price proctored exam after it.
 - Booking a retake on impulse: every attempt costs the full fee, and the wait grows from 14 to 30 to 90 days after each failed attempt.
 

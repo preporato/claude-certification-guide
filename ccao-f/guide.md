@@ -2,9 +2,7 @@
 
 A full preparation guide for Anthropic's non-technical certification. Part I teaches the material by topic, one chapter per exam domain. Part II re-indexes it by the official skills for revision. Part III covers trap answers, worked questions, and a final checklist.
 
-Maintained by [preporato.com](https://preporato.com). Facts checked in November 2026 against the official exam guide (version 1.1, effective December 7, 2026) and Anthropic's program pages.
-
-> **Which version this guide covers.** CCAO-F changes on December 7, 2026: 70 questions instead of 60, and six domains instead of seven. This guide follows the new blueprint. Testing on or before December 6? Read [Taking CCAO-F before December 7](#taking-ccao-f-before-december-7) first; almost everything here still applies.
+Maintained by [preporato.com](https://preporato.com). Facts checked in December 2026 against the official exam guide (version 1.1, effective December 7, 2026), Anthropic's program pages, and the Claude Help Center.
 
 ---
 
@@ -12,7 +10,6 @@ Maintained by [preporato.com](https://preporato.com). Facts checked in November 
 
 - [Introduction](#introduction)
 - [Exam format](#exam-format)
-- [Taking CCAO-F before December 7](#taking-ccao-f-before-december-7)
 - **Part I: The material**
   - [Chapter 1: Defining the task and prompting](#chapter-1-defining-the-task-and-prompting)
   - [Chapter 2: Evaluating outputs and controlling quality](#chapter-2-evaluating-outputs-and-controlling-quality)
@@ -72,22 +69,6 @@ The official guide builds every domain on Anthropic's **AI Fluency Framework** a
 | 6. Responsible Use, Data Protection, and Governance | 17% | ~10 | Use-case appropriateness, sensitive data, policy and Diligence |
 
 No domain falls below 15%, so none can be skipped.
-
-## Taking CCAO-F before December 7
-
-Exams through December 6, 2026 follow the earlier guide: **60 questions, all scored**, in 120 minutes, across seven domains.
-
-| Domain (until December 6) | Weight | Where it lives in this guide |
-|---|---|---|
-| Output Evaluation and Validation | 21% | Chapter 2 |
-| Workflow Integration and Solution Design | 16% | Chapter 4 |
-| Governance, Risk, and Responsible Use | 15% | Chapter 6 |
-| Prompting and Task Execution | 14% | Chapter 1 |
-| Product and Model Selection | 12% | Chapter 3 |
-| Configuration and Knowledge Management | 12% | Chapter 5 |
-| Troubleshooting and Optimization | 10% | The diagnosis table in Chapter 1 and the degradation playbook in Chapter 5 |
-
-The judgment rules are the same in both versions. What the new version adds is breadth: Skills, memory and incognito chats, code-executed analysis, effort levels, delegation labels for every workflow step, and configuration that degrades over time. On the earlier exam those appear rarely or not at all, and product questions center on chat, Projects, research, Artifacts, connectors, and the three model tiers. For the earlier exam, also practice streamlining a process that already works: fewer prompts, stable background moved into a Project, a saved template the team reuses.
 
 ---
 
@@ -224,15 +205,19 @@ The code-executed row matters: arithmetic written out in prose is an estimate. W
 
 Many scenarios need a **combination**: a Project with a connector and a Skill, plus code execution for the figures. Pick what the task needs and leave out the rest; more capabilities is not a better answer.
 
+The app itself moves faster than the exam guide. Accounts with the new Claude experience have one entry point for chat and for longer tasks on your files, and some buttons have moved. The exam asks which capability fits and why, so learn what each one does and leave the menu positions aside.
+
 ### 3.2 Model and effort selection
 
 | Model | Optimizes for | Pick it for |
 |-------|--------------|-------------|
 | Haiku | Speed and low cost | Quick, well-defined tasks at volume: reformatting, short summaries, first-pass triage |
 | Sonnet | Balance of quality, speed, and cost | The everyday default: drafting, analyzing reports, synthesizing notes |
-| Opus | Deepest reasoning, highest quality | Complex, high-stakes work: multi-document strategy, plans where an error is expensive |
+| Opus | Deepest reasoning of the three | Complex, high-stakes work: multi-document strategy, plans where an error is expensive |
 
 **Effort** works the same way: more effort means more thinking before the answer, which helps hard problems and slows simple ones. Match tier and effort to the task's complexity and stakes, and recognize when the faster, cheaper option is the right one. The most powerful setting for every task is a recurring wrong answer, and the exam asks you to **defend** a choice against the alternatives, so know why the other options lose. A model upgrade cannot fix missing context or stale knowledge; it only changes reasoning quality.
+
+Which models you see depends on your plan. The free plan has Haiku and Sonnet, and paid plans can include Fable, a tier above Opus for the most demanding work. Defaults change between releases, so read a scenario for what the task needs and ignore which model the app happens to open with.
 
 ### 3.3 Context and memory management
 
@@ -243,7 +228,7 @@ The context window is how much conversation and attached material Claude can con
 - **Persist** durable reference material to a Project, so no single conversation has to hold it.
 - **Rely on memory** for background that should follow you across chats.
 
-Memory needs upkeep. **Review** what Claude remembers, **edit or delete** memories that are wrong or outdated, and keep unrelated work apart (each Project has its own memory). For work that should stay out of your history and memory altogether, use an **incognito chat**. Know its limit: incognito controls what is *kept*. Anything you typed or uploaded in it has still been shared.
+Memory needs upkeep. **Review** what Claude remembers, **edit or delete** memories that are wrong or outdated, and keep unrelated work apart. Two details surprise people. Deleting a chat doesn't delete the memories Claude made from it; you remove those in the memory settings. And each Project has its own memory, but it also uses your general account memory unless you turn off "Use account memory" for that Project. For work that should stay out of your history and memory altogether, use an **incognito chat**. Know its limits. Incognito controls what is *kept*, and anything you typed or uploaded in it has still been shared. The chat is retained for 30 days (longer if your organization's policy says so), on Team and Enterprise plans it is included in the organization's data exports, and it isn't available inside a Project.
 
 ## Chapter 4: Designing workflows
 
@@ -274,6 +259,8 @@ The Delegation competency gives four criteria for every step of a workflow: **re
 
 A recurring task done by retyping prompts gives different results every week and dies when its owner goes on leave. Turn it into a setup: a **Project** for the standing context, a **Skill** for the procedure and format, a **connector** for sources that change, and **code-executed steps** for the numbers. The tests of a good repeatable workflow are consistency across runs and across users, and whether a colleague can own it after handoff without asking you how it works.
 
+Check sharing before you promise it. On Team and Enterprise plans you can share a Project with colleagues unless an admin has turned sharing off, and the new version of Projects (in beta) can't be shared yet.
+
 ### 4.4 Communicating capability
 
 Stakeholders new to AI need an honest picture. Pair a concrete outcome ("about three hours saved each week on meeting summaries") with an honest limit ("outputs can contain errors, so a person reviews anything external"), and say what human oversight stays in place. **Overstating** sets up disappointment and misuse; **understating** loses a sound use case. Both are wrong answers. And **pilot before rollout**: one workflow, measured before and after, then expand. Big-bang adoption loses to a measured pilot.
@@ -287,7 +274,7 @@ A Project has four configurable parts:
 - **Instructions:** standing directions for every chat (role, tone, required formats)
 - **Knowledge:** uploaded or connected documents Claude draws on
 - **Skills:** packaged procedures and templates applied the same way each time
-- **Scoped memory:** what Claude remembers within that Project
+- **Scoped memory:** what Claude remembers within that Project. Account memory applies as well unless you switch it off for the Project
 
 The classic question is knowing which layer a requirement belongs in:
 
@@ -298,7 +285,7 @@ The classic question is knowing which layer a requirement belongs in:
 | Apply a step-by-step procedure or document template the same way each time | A Skill |
 | Give details that matter only for today's task | The individual prompt |
 | Use files or email that change often | A connector (Google Drive, Gmail) |
-| Keep one client's context away from another's | Separate Projects, each with its own memory |
+| Keep one client's context away from another's | Separate Projects, each with its own memory and with account memory switched off |
 
 ### 5.2 Persistent instructions
 
@@ -323,7 +310,7 @@ A configuration that produced good work for months can degrade. Find the layer t
 | Symptom | Likely layer | Fix |
 |---------|-------------|-----|
 | Cites a retired price list or old product name | Stale knowledge | Replace or remove the outdated document |
-| Uses another client's terms or details | Memory accumulated across work streams | Delete those memories and separate the work streams |
+| Uses another client's terms or details | Memory accumulated across work streams | Delete those memories, separate the work streams, and switch off account memory where they must not mix |
 | Formatting changed after a template update | Skill version | Check and fix the Skill version the Project uses |
 | Rules applied inconsistently after an edit | Instructions | Review the recent instruction change |
 
@@ -340,7 +327,9 @@ Classify a proposed use as **appropriate**, **appropriate with safeguards**, or 
 - **Task suitability:** is this something Claude does reliably?
 - **Delegation limits:** does it hand Claude a human-retained decision?
 - **Trust in third-party Skills and connectors:** who built it, and what can it reach? Vet them like any software that touches company data.
-- **The Anthropic Usage Policy:** some uses are off-limits whatever your internal policy says.
+- **The Anthropic Usage Policy:** some uses are off-limits whatever your internal policy says, and others carry conditions.
+
+The current policy (effective December 8, 2026) sets two conditions for **high-risk recommendations** about a person in areas such as legal matters, medical care, finance, credit, insurance, housing, employment, and education. A **qualified person** with the authority to change the recommendation reviews it before it is delivered or used, and the person affected is **told that AI was involved**. Internal drafting, research, and summaries that aren't the recommendation itself are outside those rules. So "Claude ranks the applicants and we invite the top five" is inappropriate without that review, while "Claude summarizes each application for the recruiter who decides" is appropriate with safeguards.
 
 ### 6.2 Data protection in practice
 
@@ -351,7 +340,7 @@ Classify a proposed use as **appropriate**, **appropriate with safeguards**, or 
 | Code-executed analysis | Prepare the dataset to policy before you upload it | Treat a spreadsheet as safer than a document because it is "just numbers" |
 | Incognito and memory | Use incognito chats and memory settings to control what is kept | Treat incognito as permission to share what policy forbids |
 | Appropriate use | Draft, summarize, analyze, and brainstorm with review | Let Claude be the sole decision-maker on hiring, legal, or medical questions |
-| Transparency | Follow your organization's rules on disclosing AI assistance | Present AI-generated work as independently verified when it is not |
+| Transparency | Follow your organization's rules on disclosing AI assistance, and tell people when AI contributed to a high-risk recommendation about them | Present AI-generated work as independently verified when it is not |
 
 Free-text fields deserve their own line: exit-interview comments, support tickets, and meeting notes carry names and identifying details that a column-by-column check misses.
 
@@ -394,7 +383,7 @@ Two decision rules cover most scenarios: if an output affects people's **rights,
 
 **Skills tested:** Capability Selection; Model and Effort Selection; Context and Memory Management.
 
-**Know:** the eight capability triggers; the three model tiers and what effort changes; the four context moves (restart, summarize, persist, rely on memory); what incognito does and does not do.
+**Know:** the eight capability triggers; the three model tiers and what effort changes; the four context moves (restart, summarize, persist, rely on memory); what incognito does and does not do; that deleting a chat leaves its memories in place.
 
 **Be able to:** pick the capability combination a scenario needs; defend a tier and effort choice against the alternatives; keep memory clean by reviewing, editing, and deleting.
 
@@ -414,7 +403,7 @@ Two decision rules cover most scenarios: if an output affects people's **rights,
 
 **Skills tested:** Project Configuration; Connector and Knowledge Management; Persistent-Instruction Design; Configuration Lifecycle and Degradation.
 
-**Know:** instructions vs knowledge vs Skill vs prompt vs connector; upload-versus-connector trade-offs; separate Projects for separate work streams; the degradation playbook.
+**Know:** instructions vs knowledge vs Skill vs prompt vs connector; upload-versus-connector trade-offs; separate Projects for separate work streams, and what account memory adds to them; the degradation playbook.
 
 **Be able to:** place any requirement in its layer; keep knowledge current and uncluttered; trace a quality drop to stale knowledge, accumulated memory, a Skill version, or an instruction edit.
 
@@ -424,7 +413,7 @@ Two decision rules cover most scenarios: if an output affects people's **rights,
 
 **Skills tested:** Use-Case Appropriateness; Data Protection in Practice; Policy, Ethics, and Diligence.
 
-**Know:** the three-way use-case classification and its four criteria; the do / don't matrix; de-identification steps, free-text fields included; policy gap vs training gap; the two decision rules.
+**Know:** the three-way use-case classification and its four criteria; the Usage Policy's two conditions for high-risk recommendations; the do / don't matrix; de-identification steps, free-text fields included; policy gap vs training gap; the two decision rules.
 
 **Be able to:** de-identify a dataset before upload; vet a third-party Skill or connector; escalate a case the policy does not cover; pick the corrective action that closes the gap you identified.
 
@@ -440,10 +429,10 @@ Four layers, in order. Each builds on the previous, and the free layers take you
 
 | Step | Resource | Cost |
 |------|----------|------|
-| 1. Learn the vocabulary | The official exam guide and Partner Academy prep courses, plus the [Anthropic Academy courses](https://anthropic.skilljar.com/) mapped in Resources | Free |
-| 2. Go to the source | The claude.ai Help Center (Projects, Skills, research, code-executed analysis, connectors, memory and incognito) and the Anthropic Usage Policy | Free |
+| 1. Learn the vocabulary | The official exam guide and Partner Academy prep courses, plus the [Claude Academy courses](https://academy.claude.com/courses) mapped in Resources | Free |
+| 2. Go to the source | The [Claude Help Center](https://support.claude.com) (Projects, Skills, research, code-executed analysis, connectors, memory and incognito) and the [Anthropic Usage Policy](https://www.anthropic.com/legal/aup) | Free |
 | 3. First calibration | [30 practice questions with explanations](./practice-questions.md) in this repo | Free |
-| 4. Full calibration | [Full-length timed practice tests and a 500-card flashcard deck](https://preporato.com/certificates/claude-certified-associate-foundations) on Preporato, including 70-question tests on the December 7 blueprint; the page has free sample questions to try first | Paid |
+| 4. Full calibration | [Full-length timed practice tests and a 500-card flashcard deck](https://preporato.com/certificates/claude-certified-associate-foundations) on Preporato, including 70-question tests in the current format; the page has free sample questions to try first | Paid |
 
 Steps 1-3 cost nothing and tell you honestly where you stand. Step 4 is how you close the gap they reveal.
 
@@ -581,7 +570,7 @@ Twelve fresh questions in the exam's style. (Written for this guide; timed full-
 
 ## 3-week study plan
 
-- **Week 1: official baseline.** Check that your employer is in the [Claude Partner Network](https://claude.com/partners) (registration needs your company email). Read the exam guide that matches your exam date, complete the Partner Academy prep course, and take the AI Fluency course. Map yourself against the six domains and their skills.
+- **Week 1: official baseline.** Check that your employer is in the [Claude Partner Network](https://claude.com/partners) (registration needs your company email). Read the current exam guide (version 1.1), complete the Partner Academy prep course, and take the AI Fluency course. Map yourself against the six domains and their skills.
 - **Week 2: deliberate product practice.** Use every capability the blueprint names on your own work: configure a Project with instructions, knowledge, and a Skill for a recurring task; connect a workplace source; run research and verify its citations; analyze a de-identified spreadsheet with code execution; review, edit, and delete memories; try an incognito chat. Practice the judgment side deliberately: classify three real outputs as ready, needing revision, or needing human correction, and label every step of one of your team's workflows AI-executed, human-reviewed, or human-retained.
 - **Week 3: calibrate.** Start with the [30 practice questions](./practice-questions.md) in this repo, then take [full-length timed practice tests](https://preporato.com/certificates/claude-certified-associate-foundations) with per-domain review, and a final pass on the two judgment-heavy domains (output evaluation and governance). The night before: Part III here plus the [cheat sheet](https://preporato.com/blog/claude-certified-associate-foundations-cheat-sheet-2026).
 
@@ -605,7 +594,7 @@ Expanded version: [3-week CCAO-F study plan](https://preporato.com/blog/ccao-f-s
 - [ ] I can present Claude to stakeholders with a concrete benefit and an honest limit
 - [ ] I can place any requirement into instructions, knowledge, a Skill, a prompt, or a connector
 - [ ] I can trace a quality drop to stale knowledge, memory, a Skill version, or an instruction edit
-- [ ] I can classify a use case as appropriate, appropriate with safeguards, or inappropriate
+- [ ] I can classify a use case as appropriate, appropriate with safeguards, or inappropriate, and name the two conditions for high-risk recommendations
 - [ ] I can de-identify a dataset before upload, free-text fields included
 - [ ] I can tell a policy gap from a training gap
 - [ ] I have the eight traps down cold and apply them per option on multi-select items
@@ -614,22 +603,22 @@ Expanded version: [3-week CCAO-F study plan](https://preporato.com/blog/ccao-f-s
 ## Resources
 
 **Official (free):**
-- [Claude Certified Associate - Foundations](https://anthropic-partners.skilljar.com/claude-certified-associate-foundations-certification) on the Anthropic Partner Academy: both exam guides (testing through December 6, and from December 7), the prep course, and registration
+- [Claude Certified Associate - Foundations](https://anthropic-partners.skilljar.com/claude-certified-associate-foundations-certification) on the Anthropic Partner Academy: the exam guide, the prep course, and registration
 - [Certification FAQ](https://anthropic-partners.skilljar.com/page/faq-certifications): registration, Pearson checkout, rescheduling, retakes, and renewal
-- The claude.ai Help Center: the primary source for this exam, and the Anthropic Usage Policy
-- Anthropic Academy courses, mapped to this exam's domains:
-  - [Claude 101](https://anthropic.skilljar.com/claude-101): the product tour this exam assumes
-  - [AI Fluency: Framework & Foundations](https://anthropic.skilljar.com/ai-fluency-framework-foundations): Delegation, Description, Discernment, and Diligence, which underpin every domain
-  - [AI Capabilities and Limitations](https://anthropic.skilljar.com/ai-capabilities-and-limitations): the judgment layer behind hallucination spotting and appropriate use
-  - Audience variants exist too ([small businesses](https://anthropic.skilljar.com/ai-fluency-for-small-businesses), [educators](https://anthropic.skilljar.com/ai-fluency-for-educators), [students](https://anthropic.skilljar.com/ai-fluency-for-students)) if one matches your role
+- The [Claude Help Center](https://support.claude.com), the primary source for this exam, and the [Anthropic Usage Policy](https://www.anthropic.com/legal/aup)
+- Claude Academy courses (Anthropic's free course site, which replaced anthropic.skilljar.com), mapped to this exam's domains:
+  - [Claude 101](https://academy.claude.com/courses/claude-101): the product tour this exam assumes
+  - [AI Fluency: Framework & Foundations](https://academy.claude.com/courses/ai-fluency-framework-foundations): Delegation, Description, Discernment, and Diligence, which underpin every domain
+  - [AI Capabilities and Limitations](https://academy.claude.com/courses/ai-capabilities-and-limitations): the judgment layer behind hallucination spotting and appropriate use
+  - Audience variants exist too ([small businesses](https://academy.claude.com/courses/ai-fluency-for-small-businesses), [educators](https://academy.claude.com/courses/ai-fluency-for-educators), [students](https://academy.claude.com/courses/ai-fluency-for-students)) if one matches your role
 
 **Free articles (preporato.com):**
-- [What changes on December 7](https://preporato.com/blog/ccao-f-exam-changes-december-2026) · [CCAO-F complete guide](https://preporato.com/blog/claude-certified-associate-foundations-complete-guide-2026) · [Cheat sheet](https://preporato.com/blog/claude-certified-associate-foundations-cheat-sheet-2026) · [Domains breakdown](https://preporato.com/blog/ccao-f-exam-domains-complete-breakdown-2026) · [How to pass first attempt](https://preporato.com/blog/how-to-pass-ccao-f-first-attempt-2026) · [CCAO-F vs CCDV-F](https://preporato.com/blog/ccao-f-vs-ccdv-f-which-claude-certification-2026)
+- [What changed in December 2026](https://preporato.com/blog/ccao-f-exam-changes-december-2026) · [CCAO-F complete guide](https://preporato.com/blog/claude-certified-associate-foundations-complete-guide-2026) · [Cheat sheet](https://preporato.com/blog/claude-certified-associate-foundations-cheat-sheet-2026) · [Domains breakdown](https://preporato.com/blog/ccao-f-exam-domains-complete-breakdown-2026) · [How to pass first attempt](https://preporato.com/blog/how-to-pass-ccao-f-first-attempt-2026) · [CCAO-F vs CCDV-F](https://preporato.com/blog/ccao-f-vs-ccdv-f-which-claude-certification-2026)
 
 **Practice:**
 - [30 practice questions with explanations](./practice-questions.md) in this repo (free)
-- [The CCAO-F page on Preporato](https://preporato.com/certificates/claude-certified-associate-foundations): free sample questions, then (paid) full-length timed practice tests on both blueprints and a 500-card flashcard deck
+- [The CCAO-F page on Preporato](https://preporato.com/certificates/claude-certified-associate-foundations): free sample questions, then (paid) full-length timed practice tests and a 500-card flashcard deck
 
 ---
 
-*Not affiliated with Anthropic. Exam details reflect the program as of November 2026; the Partner Academy is authoritative. Found an error? [Open an issue](https://github.com/preporato/claude-certification-guide/issues).*
+*Not affiliated with Anthropic. Exam details reflect the program as of December 2026; the Partner Academy is authoritative. Found an error? [Open an issue](https://github.com/preporato/claude-certification-guide/issues).*

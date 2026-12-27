@@ -2,7 +2,7 @@
 
 A full preparation guide for Anthropic's CCA-F exam. Part I teaches the technology the exam draws from, organized by topic. Part II re-indexes the same material by exam domain for revision. Part III covers exam strategy, worked questions, and a pre-exam checklist.
 
-Maintained by [preporato.com](https://preporato.com). Facts checked in November 2026 against the official exam guide (version 1.1, November 2026), Anthropic's program pages, and the current Claude API and Claude Code documentation.
+Maintained by [preporato.com](https://preporato.com). Facts checked in December 2026 against the official exam guide (version 1.2, December 2026), Anthropic's program pages, and the current Claude API and Claude Code documentation.
 
 ---
 
@@ -41,7 +41,9 @@ Maintained by [preporato.com](https://preporato.com). Facts checked in November 
 
 ## Introduction
 
-CCA-F (Claude Certified Architect - Foundations) is Anthropic's certification for people who build production-grade Claude systems end to end: agentic architectures, multi-agent orchestration, prompt and context engineering for reliability, and the tools and MCP servers agents depend on. It launched on March 12, 2026 as the program's first exam and now sits inside a five-certification program (see the [repo root](../README.md) for the full comparison). Anthropic's current exam guide (version 1.1, November 2026) gives the exam code as **CCAR-F**; this guide keeps CCA-F, the name most candidates know it by.
+CCA-F (Claude Certified Architect - Foundations) is Anthropic's certification for people who build production-grade Claude systems end to end: agentic architectures, multi-agent orchestration, prompt and context engineering for reliability, and the tools and MCP servers agents depend on. It launched on March 12, 2026 as the program's first exam and now sits inside a five-certification program (see the [repo root](../README.md) for the full comparison). Anthropic's current exam guide (version 1.2, December 2026) gives the exam code as **CCAR-F**; this guide keeps CCA-F, the name most candidates know it by.
+
+Version 1.2 keeps the domains, weights, length and passing score of version 1.1. It lists every item as multiple choice, and it adds material to three tasks: enforced configuration in Claude Code (Section 5.4), limits, system prompt flags and `REVIEW.md` for pipeline runs (Section 5.8), and sliding windows and the context cost of tool definitions (Section 7.2).
 
 The exam is written from production judgment. Questions describe running systems with logs, failures, and constraints, and ask what a competent architect would do. Memorizing definitions is necessary but never sufficient; the exam repeatedly asks you to choose between two plausible approaches, and the difference is always an engineering principle this guide teaches explicitly.
 
@@ -51,11 +53,11 @@ The exam is written from production judgment. Questions describe running systems
 
 | | |
 |---|---|
-| Exam code | CCAR-F in the official guide (version 1.1); widely known as CCA-F |
+| Exam code | CCAR-F in the official guide (version 1.2); widely known as CCA-F |
 | Questions | 60 |
 | Duration | 120 minutes to answer, about 135 minutes of seat time |
 | Passing score | 720 on a 100-1000 scaled score, with percent correct per domain on the report |
-| Question style | Multiple choice and multiple response; each item states how many responses to select |
+| Question style | Scenario-based multiple choice |
 | Structure | Scenario-based: 4 of the 6 scenarios below, picked at random for each sitting |
 | Delivery | Pearson VUE, test center or online proctored. No Claude, no docs, no browser during the exam |
 | Price | $125 per attempt |
@@ -78,7 +80,7 @@ The exam is written from production judgment. Questions describe running systems
 
 ## The six production scenarios
 
-The exam is scenario-based: each scenario sets up a production context and frames a set of questions. Every sitting presents 4 of the 6 scenarios below, picked at random, so prepare for all six. The names and primary domains are from the official exam guide (version 1.1); the "expect" lines are this guide's reading of where each scenario's questions tend to go.
+The exam is scenario-based: each scenario sets up a production context and frames a set of questions. Every sitting presents 4 of the 6 scenarios below, picked at random, so prepare for all six. The names and primary domains are from the official exam guide (version 1.2); the "expect" lines are this guide's reading of where each scenario's questions tend to go.
 
 1. **Customer Support Resolution Agent.** An Agent SDK agent handling returns, billing disputes, and account issues through custom MCP tools (`get_customer`, `lookup_order`, `process_refund`, `escalate_to_human`), aiming for 80%+ first-contact resolution. *Primary domains:* agentic architecture, tool design and MCP, context management and reliability. *Expect:* escalation rules (ambiguity escalates, sentiment alone does not), programmatic gates before refunds, structured tool errors, structured handoffs.
 2. **Code Generation with Claude Code.** A team using Claude Code for generation, refactoring, debugging, and documentation, with custom slash commands and CLAUDE.md configuration. *Primary domains:* Claude Code configuration and workflows, context management. *Expect:* the CLAUDE.md hierarchy, path-scoped rules, Skills and commands, Plan Mode versus direct execution, `--resume` and `fork_session`.
@@ -95,7 +97,7 @@ The exam is scenario-based: each scenario sets up a production context and frame
 
 ### 1.1 Requests, roles, and statelessness
 
-A Claude API call sends a `messages` array of alternating `user` and `assistant` turns, an optional `system` prompt, and configuration (model, `max_tokens`, `tools`). The single most important fact underneath every exam question: **the API is stateless**. Claude has no memory between calls. The conversation history you send IS the memory. Every request must carry the full history the model needs, including every prior tool result.
+A Claude API call sends a `messages` array of `user` and `assistant` turns, an optional `system` prompt, and configuration (model, `max_tokens`, `tools`). The single most important fact underneath every exam question: **the API is stateless**. Claude has no memory between calls. The conversation history you send IS the memory. Every request must carry the full history the model needs, including every prior tool result.
 
 ### 1.2 stop_reason controls everything
 
@@ -105,14 +107,14 @@ Each response carries a `stop_reason` that tells your code what Claude intends:
 - `"tool_use"`: Claude wants a tool executed. Run it, append the result, continue the loop.
 - `"max_tokens"`: the response was truncated by the output limit. Handle explicitly; treating truncation as completion silently corrupts results.
 
-The API has a few more values worth knowing: `"refusal"` (Claude declined), `"stop_sequence"` (one of your stop sequences was hit), `"pause_turn"` (a server-side tool loop such as web search paused; send the response back as-is to let Claude continue) and `"model_context_window_exceeded"` (the response filled the context window). Branch on them explicitly instead of treating every unknown value as completion.
+The API has a few more values worth knowing: `"refusal"` (Claude declined), `"stop_sequence"` (one of your stop sequences was hit), `"pause_turn"` (a server-side tool loop such as web search paused; send the response back as-is to let Claude continue), `"model_context_window_exceeded"` (the response filled the context window) and `"schema_enforcement_failed"` (rare, on the newest models: the output didn't match your schema, so discard it and don't run its tool calls). Branch on them explicitly instead of treating every unknown value as completion.
 
 The canonical agentic loop:
 
 ```python
 while True:
     response = client.messages.create(
-        model="claude-sonnet-5-5",
+        model="claude-sonnet-5-6",
         max_tokens=4096,
         messages=messages,
         tools=tools,
@@ -154,7 +156,7 @@ Two `stop_reason` values break naive response handling, and both appear in exam 
 
 ```python
 response = client.messages.create(
-    model="claude-sonnet-5-5",
+    model="claude-sonnet-5-6",
     max_tokens=2048,
     messages=messages,
 )
@@ -187,7 +189,7 @@ Reason by tier, and anchor production answers to the mid tier:
 | Claude Sonnet | Balance of speed and intelligence | The default production workhorse; the safe exam answer for standard workloads |
 | Claude Opus | Most capable | The hardest reasoning and long-horizon agentic work where capability beats cost |
 
-When a question describes a routine production workload and offers a top-tier model as an answer, cost discipline usually makes the mid-tier model correct. When it describes genuinely hard multi-step reasoning, capability wins.
+When a question describes a routine production workload and offers a top-tier model as an answer, cost discipline usually makes the mid-tier model correct. When it describes genuinely hard multi-step reasoning, capability wins. Claude Fable sits above Opus for the most demanding work, when your own evals show that Opus at a higher effort level still falls short.
 
 ## Chapter 2: Tools and tool_use
 
@@ -221,9 +223,13 @@ A complete tool definition puts that description to work alongside a JSON Schema
 
 Notice what the description carries: purpose, the boundary against the neighboring tool, and the exact shape of both empty and error results. That last part is what lets the agent distinguish "no customers found" from "not allowed to look", the distinction Section 2.5 tests.
 
+When two tools still get confused, change the tools. Rename one so its scope is obvious (a vague `check_page` becomes `extract_web_results`), or split a generic tool into purpose-specific ones with clear inputs and outputs (`extract_totals`, `summarize_section`, `verify_claim`). Then read the system prompt: a keyword rule such as "for anything about accounts, look up the customer" can pull Claude toward a tool its description would never have won.
+
 ### 2.2 How many tools
 
 **4-5 tools per agent is the reliable range.** Selection accuracy degrades significantly as the count grows, and by around 18+ tools Claude begins misrouting calls. When a system needs more capability than five tools can express, the answer is splitting into subagents with scoped tool sets, never loading everything into one agent.
+
+Two refinements keep a small set workable. Replace a broad tool with a constrained one, such as a `load_policy_document` that only accepts policy URLs in place of a general fetch. And give a role one narrow tool from outside its specialty when it needs that lookup all the time (a fact check for the writing agent), while anything bigger still goes through the coordinator.
 
 ### 2.3 tool_choice
 
@@ -231,11 +237,11 @@ Notice what the description carries: purpose, the boundary against the neighbori
 |-------|----------|----------|
 | `"auto"` | Claude may answer in text OR call a tool | Default; let Claude decide |
 | `"any"` | Claude MUST call some tool | You need tool use but the choice can vary |
-| `{"type": "tool", "name": "extract_data"}` | Claude MUST call that specific tool | Forcing structured extraction through a schema |
+| `{"type": "tool", "name": "extract_data"}` | Claude MUST call that specific tool | Forcing structured extraction through a schema, or making one step run first (metadata before enrichment) |
 
 Exam pattern: "How do you ensure Claude always returns structured JSON?" The answer is a schema-enforced mechanism: a tool defined with the JSON schema and forced through `tool_choice`, or structured outputs (the schema in `output_config.format`, or `strict: true` on the tool), which guarantee schema-valid JSON through constrained decoding. A system-prompt instruction to "always respond in JSON" is the trap option.
 
-Current API note: some of the newest models reject forced tool use (`any` or a named `tool`) with a 400 error, and Anthropic points to structured outputs or `auto` plus strict tools instead. The exam's principle stays the same: format guarantees come from a mechanism, never from an instruction.
+Current API note: Claude Opus and Sonnet 5.5 and 5.6 and Claude Fable 5.1 and 5.2 reject forced tool use (`any` or a named `tool`) with a 400 error, and Anthropic points to structured outputs or `auto` plus strict tools instead. The exam guide still teaches all three values. The exam's principle stays the same: format guarantees come from a mechanism, never from an instruction.
 
 ### 2.4 Syntax errors versus semantic errors
 
@@ -258,6 +264,8 @@ Rules the exam tests directly:
 - **Distinguish access failures from valid empty results.** "Permission denied" and "no results found" demand different agent behavior; collapsing them into an empty list poisons downstream reasoning.
 - Return structured error context: failure type, what was attempted, partial results, suggested alternatives.
 - Silently returning empty results as success is an anti-pattern because it forecloses recovery.
+- An MCP tool signals failure with the `isError` flag on its result. Put the category, whether a retry can help, and a readable explanation in the content; a bare "Operation failed" leaves the agent guessing.
+- Recover locally first. A subagent retries its own transient failures and reports only what it couldn't resolve, with what it tried and any partial results.
 
 ```json
 {
@@ -299,6 +307,9 @@ The primary multi-agent architecture on this exam. The rules, cold:
 - **Explicit contracts**: define what the coordinator passes in and what comes back.
 - **Timeouts** per subagent; the coordinator never waits indefinitely.
 - **Result normalization**: subagents return one standardized format so the coordinator merges without per-agent parsing.
+- **Metadata kept apart from content**: source URLs, document names, page numbers and dates travel in their own fields, so attribution survives the merge.
+
+In the Agent SDK a subagent is an `AgentDefinition`: a description (which is how the coordinator decides when to use it), a system prompt, and its allowed tools. The coordinator spawns it through a tool that the exam guide calls `Task`, so `Task` has to be in the coordinator's `allowedTools`. Current versions name the same tool `Agent` and accept `Task` as an alias. Write the coordinator's prompt around the goal and the quality bar, and leave the step-by-step route to the subagents.
 
 ### 3.3 Parallel, sequential, hybrid
 
@@ -317,6 +328,8 @@ Two families:
 
 Over-decomposition is a tested trap: splitting trivially small work across subagents adds orchestration overhead without any isolation benefit.
 
+The opposite failure is a decomposition that is too narrow. A coordinator that turns a broad research question into three similar subtopics gets three successful reports and a result with whole areas missing. Partition the scope on purpose (distinct subtopics or source types), call only the subagents the query needs, and let the coordinator check the synthesis for gaps, send out targeted follow-ups, and synthesize again until coverage is sufficient.
+
 ### 3.5 State machines and session management
 
 Complex workflows model cleanly as state machines: states like planning, executing, waiting_for_tool, reviewing, escalating, complete, failed; transitions driven by `stop_reason` values, tool results, and validation outcomes; guards as programmatic preconditions. The payoff is crash recovery: persist the state, resume from it.
@@ -325,6 +338,8 @@ Session mechanics that appear in questions:
 
 - `--resume <session>` continues a prior session with full history intact.
 - `fork_session` branches an independent copy from a shared baseline; changes in the fork never propagate back.
+
+Resume when the earlier context still holds, and tell the agent which files changed since then, so it re-reads those and leaves the rest alone. When the old tool results are stale, a new session that opens with a structured summary is more reliable than resuming.
 
 ### 3.6 Orchestration in code
 
@@ -356,6 +371,15 @@ A structured handoff, whether subagent-to-coordinator or agent-to-human, carries
 }
 ```
 
+### 3.7 Gates and hooks inside an agent
+
+Agent SDK hooks do two different jobs in the exam's scenarios:
+
+- **Stopping a call before it runs.** A `PreToolUse` hook, or a check in your own tool code, blocks a refund until the identity lookup has returned a verified customer, and sends an amount above the limit to a human queue.
+- **Cleaning a result before the model reads it.** A `PostToolUse` hook turns the mixed formats that different tools return (Unix timestamps, ISO dates, numeric status codes) into one, so the agent compares like with like.
+
+A prompt instruction for either job has a failure rate above zero, which rules it out wherever money or identity is involved. When a customer raises several issues in one message, split them into separate items, investigate them in parallel with the shared facts, and answer once.
+
 ## Chapter 4: Model Context Protocol (MCP)
 
 ### 4.1 What MCP is
@@ -370,12 +394,12 @@ The exam expects you to keep these apart:
 - **Resources**: read-only content catalogs Claude can browse. Data, never actions (GitHub issues, documentation, database schemas).
 - **Prompts**: reusable prompt templates the server provides, encapsulating domain-specific prompt engineering.
 
-The three primitives in server code, using the Python SDK's FastMCP style:
+The three primitives in server code, using version 2 of the MCP Python SDK (its `MCPServer` class was called `FastMCP` in version 1):
 
 ```python
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
 
-mcp = FastMCP("support-kb")
+mcp = MCPServer("support-kb")
 
 @mcp.tool()
 def search_tickets(query: str, status: str = "open") -> str:
@@ -408,15 +432,17 @@ One server, three capability types: the tool is an **action** the model invokes,
 {
   "mcpServers": {
     "github": {
-      "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-github"],
-      "env": { "GITHUB_TOKEN": "${GITHUB_TOKEN}" }
+      "type": "http",
+      "url": "https://api.githubcopilot.com/mcp/",
+      "headers": { "Authorization": "Bearer ${GITHUB_PAT}" }
     }
   }
 }
 ```
 
-Two rules with exam weight: secrets go in via `${ENV_VAR}` expansion and are never committed raw, and project-level config is the answer whenever a whole team needs the same servers.
+Two rules with exam weight: secrets go in via `${ENV_VAR}` expansion and are never committed raw, and project-level config is the answer whenever a whole team needs the same servers. If a referenced variable isn't set and has no `${VAR:-default}` fallback, Claude Code warns and still loads the server with the text unexpanded, so a missing token shows up as a failed connection.
+
+Three more habits the exam rewards. Look for an existing server before you build one for a standard product such as Jira, and keep custom servers for your team's own systems. If Claude keeps using built-in Grep while your better search tool sits idle, that tool's description is too thin. And expose catalogs (issue lists, schemas, documentation trees) as resources, so the agent can see what exists without spending tool calls on exploring.
 
 ## Chapter 5: Claude Code
 
@@ -432,7 +458,7 @@ The most heavily configured surface on the exam (20% as its own domain, and it r
 
 **The trap the exam loves:** a developer puts team standards in `~/.claude/CLAUDE.md` and wonders why teammates ignore them. User-level config is personal and never ships with the repo. Team instructions belong in the project-level file, committed to version control.
 
-Content guidance: coding standards, test commands, architectural decisions, review criteria. Keep rules specific and actionable ("Run `npm test` before committing"), put the most important ones at the top, and never put secrets in it.
+Content guidance: coding standards, test commands, architectural decisions, review criteria. Keep rules specific and actionable ("Run `npm test` before committing"), put the most important ones at the top, and never put secrets in it. When the file grows, split it into topic files under `.claude/rules/` (`testing.md`, `deployment.md`), or have each package's CLAUDE.md import only the standards that apply to it. A repository that has an `AGENTS.md` and no CLAUDE.md works too: Claude Code reads that file instead.
 
 ### 5.2 Path-specific rules
 
@@ -445,6 +471,8 @@ paths:
 ---
 All API endpoints must validate input using zod schemas.
 ```
+
+Reach for a glob rule when files of one kind are spread across the codebase: `**/*.test.tsx` covers every test file wherever it sits, while a CLAUDE.md in a subdirectory only covers that directory.
 
 ### 5.3 Skills and slash commands
 
@@ -460,9 +488,31 @@ argument-hint: "file path or directory to review"
 ---
 ```
 
-`context: fork` isolates the skill in a subagent so verbose output does not pollute the main conversation. `allowed-tools` applies least privilege.
+`context: fork` isolates the skill in a subagent so verbose output does not pollute the main conversation. `allowed-tools` applies least privilege. The exam guide teaches that field as the way to limit a skill to certain tools. In current versions it pre-approves the listed tools, and `disallowed-tools` is the field that takes tools away.
 
-### 5.4 Hooks
+The same idea has two homes. Commands in `.claude/commands/` and skills in `.claude/skills/` are committed and reach the team; the matching folders under `~/.claude/` are personal. To change a team skill for yourself, make a personal copy under another name. Choose a skill for a workflow you call when you need it, and CLAUDE.md for standards that apply all the time. `argument-hint` tells the user what to type after the name.
+
+### 5.4 Permission rules and hooks: enforced configuration
+
+CLAUDE.md is guidance that Claude reads. Two other parts of the configuration are enforced by Claude Code itself: permission rules in the settings files, and hooks. Pick by what the requirement is:
+
+| The requirement is | Put it in | Example |
+|--------------------|-----------|---------|
+| A preference | CLAUDE.md or a rules file | "Prefer small, pure functions" |
+| A prohibition | A `deny` permission rule in `settings.json` | `"Read(./secrets/**)"` |
+| An action that must run every time | A hook | Format each file after Claude edits it |
+
+```json
+{
+  "permissions": {
+    "deny": ["Read(./secrets/**)", "Bash(git push *)"],
+    "ask": ["Bash(npm publish *)"],
+    "allow": ["Bash(npm test)"]
+  }
+}
+```
+
+Rules are checked in the order deny, ask, allow. A deny rule holds in every permission mode, including `bypassPermissions`. Bash rules match the command as it is written, so a prohibition that depends on the arguments (never this command against production hosts) needs a `PreToolUse` hook that reads the whole command.
 
 Hooks run shell commands at lifecycle events. They are the exam's canonical example of programmatic enforcement. The core events:
 
@@ -520,9 +570,9 @@ else
 fi
 ```
 
-Two details worth having cold: there is no dedicated commit event, so "always run tests before committing" is a `PreToolUse` hook matching `Bash` with an `if` on `git commit`, and hooks defined in the committed project `settings.json` reach the whole team while `~/.claude/settings.json` hooks are personal.
+Three details worth having cold. There is no dedicated commit event, so "always run tests before committing" is a `PreToolUse` hook matching `Bash` with an `if` on `git commit`. Hooks defined in the committed project `settings.json` reach the whole team, while `~/.claude/settings.json` hooks are personal. And only exit code 2 (or a deny decision) blocks: a hook that crashes or times out lets the action through unless you set `"onFailure": "block"` on it.
 
-Whenever a question asks how to **guarantee** a behavior (tests always run before commit, `rm -rf` never executes), the answer is a hook. A CLAUDE.md instruction is guidance the model probably follows; a hook is a mechanism it cannot bypass.
+Whenever a question asks how to **guarantee** a behavior, the answer is enforced configuration: a hook for something that must always run (tests before each commit), a deny rule or a blocking hook for something that must never happen (`rm -rf`). A CLAUDE.md instruction is guidance the model probably follows; Claude can't talk its way past a deny rule or a blocking hook.
 
 ### 5.5 Imports, local files, and session commands
 
@@ -531,7 +581,7 @@ Four mechanics round out the configuration surface, and each has appeared in sce
 - **`@path` imports.** A CLAUDE.md can pull in other files with `@path/to/file` syntax: `See @README for the project overview and @docs/git-instructions.md for the git workflow.` Imports resolve relative to the importing file, recurse up to four hops deep, and are skipped inside backticks and code blocks. Imported files load at launch, so imports organize content without saving context.
 - **`CLAUDE.local.md`.** Personal, project-specific instructions that load alongside the project CLAUDE.md and belong in `.gitignore`: sandbox URLs, preferred test data, anything true for you and wrong for the team. This completes the placement question: team-wide → committed project file; personal-everywhere → `~/.claude/CLAUDE.md`; personal-this-project → `CLAUDE.local.md`.
 - **`/compact` and what survives it.** Compaction summarizes conversation history to reclaim context. The project-root CLAUDE.md survives: it is re-read from disk and re-injected afterward. Instructions given only in conversation do not survive, which is exactly why durable rules belong in files rather than chat.
-- **`/init`, `/memory`, `/context`.** `/init` generates a starting CLAUDE.md by analyzing the codebase, `/memory` opens the memory files for editing, and `/context` shows which files actually loaded into the current session, the first debugging step when Claude ignores an instruction.
+- **`/init`, `/memory`, `/context`.** `/init` generates a starting CLAUDE.md by analyzing the codebase, `/memory` lists the memory files and opens them for editing, and `/context` shows what fills the current session's context, including the memory files that actually loaded. When Claude ignores an instruction, start there: check that the file loaded at all, and that it isn't sitting in somebody's personal folder.
 
 ### 5.6 Plan Mode versus direct execution
 
@@ -542,6 +592,8 @@ Four mechanics round out the configuration surface, and each has appeared in sce
 | Unfamiliar codebase exploration | Simple additions to known files |
 | Cross-cutting refactors | Typos and small edits |
 
+The two combine well. Plan a library migration in Plan Mode, approve the plan, then let Claude execute it directly. For a long discovery phase, send the built-in Explore subagent: it does the wide reading in its own context and returns a summary, so the main conversation keeps its space for the work.
+
 ### 5.7 Built-in tools
 
 | Tool | Purpose | Detail with exam weight |
@@ -549,24 +601,40 @@ Four mechanics round out the configuration surface, and each has appeared in sce
 | Grep | Search file contents | Regex, ripgrep-based |
 | Glob | Match file paths | Patterns like `**/*.ts` |
 | Read | Read files | Line ranges, images, PDFs |
-| Edit | Targeted modification | Needs a unique text anchor to match |
+| Edit | Targeted modification | Needs a unique text anchor to match; if there isn't one, Read the file and Write the whole of it |
 | Write | Create or overwrite | Edit for changes, Write for new files |
-| Bash | Shell commands | Working directory resets between calls |
+| Bash | Shell commands | A `cd` inside the project carries to the next call; environment variables don't |
 
-Investigate incrementally: Grep/Glob to locate, Read the relevant region, then Edit. Reading entire large files into context when a search would do is the anti-pattern being probed.
+Investigate incrementally: Grep/Glob to locate, Read the relevant region, then Edit. Reading entire large files into context when a search would do is the anti-pattern being probed. To trace a function that is re-exported through wrapper modules, list the exported names first, then search for each name across the codebase.
+
+On macOS and Linux, current versions of Claude Code run these searches through Bash and list Grep and Glob as separate tools only when a flag such as `--tools` names them. The exam guide still describes them as separate tools.
 
 ### 5.8 CI/CD and headless mode
 
 - `-p` / `--print`: non-interactive mode; without it the pipeline hangs waiting for input. The essential flag.
-- `--output-format json`: machine-parseable output.
+- `--output-format json`: machine-parseable output. Add `--json-schema` when the findings must match a schema, for example so a script can post them as inline comments.
 - `--tools "Read,Grep,Glob"`: limit the run to those built-in tools (least privilege in automation).
 - `--allowedTools` is a different flag: it pre-approves tools so they run without a permission prompt, and `--disallowedTools` removes or denies specific tools. A CI job that needs both restriction and no prompts uses `--tools` for the first and `--allowedTools` for the second.
+- `--max-turns` and `--max-budget-usd`: cap the agentic turns and the spend of one print-mode run. Neither has a default limit, so set both on scheduled jobs. Claude Code then stops the run itself and reports which limit it hit, long before a job timeout would. The spend check runs between turns, so the final cost can land slightly above the cap.
+- `--append-system-prompt` adds your text to Claude Code's default system prompt. `--system-prompt` replaces the default, including the built-in guidance for coding and tool use, so keep it for runs that need a different role altogether.
 
 ```bash
-claude -p "Review this PR for security issues" --output-format json --tools "Read,Grep,Glob"
+claude -p "Review this PR for security issues" --output-format json \
+  --tools "Read,Grep,Glob" --max-turns 20 --max-budget-usd 2.00
 ```
 
-Two principles ride along: include prior findings in the prompt so repeated reviews report only new issues, and separate generation from review. A model reviewing code it just wrote, in the same session, retains the reasoning that produced it and is biased toward approving it. Independent review sessions fix this.
+CLAUDE.md gives pipeline runs their project context: testing standards, available fixtures, what a useful test looks like. A `REVIEW.md` at the repository root holds instructions that only code review reads: what to flag, what to skip, how severe each kind of finding is. For test generation, put the existing test files in context so Claude doesn't suggest cases you already cover.
+
+Two principles ride along: include prior findings in the prompt so repeated reviews report only issues that are new or still open, and separate generation from review. A model reviewing code it just wrote, in the same session, retains the reasoning that produced it and is biased toward approving it. Independent review sessions fix this.
+
+### 5.9 Refining a result step by step
+
+When the first result is off, the exam expects you to know which kind of feedback fixes it:
+
+- **Input and output examples.** If a described transformation comes back different each time, show two or three concrete pairs. One of them should be the edge case that breaks, such as a null value in a migration script.
+- **Tests first.** Write the test suite before the implementation (expected behavior, edge cases, performance), then share the failures each round. A failing test is feedback nobody can misread.
+- **Let Claude interview you.** In an unfamiliar area, have it ask about cache invalidation or failure modes before it writes code (Section 6.4).
+- **Batch the fixes that interact.** Problems that affect each other go into one detailed message; independent problems are easier to fix one at a time.
 
 ## Chapter 6: Prompt engineering and structured output
 
@@ -574,11 +642,13 @@ Two principles ride along: include prior findings in the prompt so repeated revi
 
 "Be conservative" does not reduce false positives, and "be thorough" does not improve coverage. Working instructions name the criteria: "Only flag issues with severity high or above that have a direct security impact." "Check for SQL injection, XSS, CSRF, and authentication bypass." The test for a good criterion: someone reading the output can verify whether it was met.
 
+False positives cost more than the noise they make. If developers dismiss most of the "naming" findings, they stop reading the security findings too. Switch the noisy category off while you improve its prompt, and keep the accurate ones running. For consistent severity, define each level with a short code example of what belongs there.
+
 System prompt shape: role first, then numbered explicit criteria, then boundary statements ("Do NOT suggest style changes"), then the exact output format.
 
 ### 6.2 Few-shot examples: what they can and cannot do
 
-Use 2-4 targeted examples that demonstrate classification reasoning and output format, including at least one example of what NOT to flag and one tricky edge case.
+Use 2-4 targeted examples that demonstrate classification reasoning and output format, including at least one example of what NOT to flag and one tricky edge case. Show why one action was chosen over a plausible alternative, so the model can carry the judgment over to cases you didn't list. In extraction, use examples from documents with different layouts (inline citations and a bibliography, for instance): that helps when required fields come back empty.
 
 What few-shot cannot do, and the exam checks: **enforce ordering or compliance**. Examples showing tools called in the correct order do not guarantee that order. Ordering is a compliance requirement, and compliance requirements get programmatic enforcement (hooks, gates, orchestration).
 
@@ -603,11 +673,15 @@ Force extraction through a schema (structured outputs, or a tool defined with th
 
 Every field should have a graceful "I don't know" path. A required, non-nullable field for information that is sometimes absent guarantees validation failures no retry can fix.
 
+A schema controls the shape and leaves the values open, so put the normalization rules in the prompt beside it: dates as `YYYY-MM-DD`, amounts as plain numbers with a separate currency field. If you have several extraction schemas and don't know the document type in advance, `tool_choice: "any"` guarantees that one of them gets used.
+
 ### 6.6 Validation and retry
 
 When extraction fails validation, the retry prompt carries three things: the original document, the failed output, and the specific validation errors, with an instruction to fix only those errors.
 
 The boundary that gets tested: **retries fix execution errors, never information gaps.** If Claude misformatted a date, a retry fixes it. If the source document simply lacks the revenue figure, no number of retries will produce it; the nullable schema absorbs it instead.
+
+Two schema fields make errors visible without a second model. Extract `calculated_total` beside `stated_total` and compare them in code, and add a `conflict_detected` boolean for sources that contradict themselves. For review findings, a `detected_pattern` field records which code construct triggered each one, so you can see later which patterns developers keep dismissing.
 
 ### 6.7 Batch API
 
@@ -622,9 +696,13 @@ The boundary that gets tested: **retries fix execution errors, never information
 
 The all-time trap: proposing Batch for anything a user is waiting on. No SLA means possibly 24 hours. The reverse trap also appears: paying real-time prices for overnight bulk work that Batch would halve.
 
+The exam also asks for the submission rhythm. Work back from the promise: if results are due within 30 hours and a batch can take 24, a document may wait at most 6 hours before you submit it, and a batch every 4 hours leaves some margin. Before a large run, test the prompt on a sample. Afterwards, resubmit only the requests that failed, found by `custom_id`, with the cause fixed (a document that was too long goes back in chunks).
+
 ### 6.8 Multi-instance review
 
 Self-review in the same context is biased: the model retains the reasoning that produced the output and tends to confirm it. Production review uses independent instances that see only the artifact, not the conversation that generated it. For code, split per-file passes (local issues) from a cross-file integration pass (systemic issues).
+
+A verification pass can also write a confidence value beside each finding. Use it to decide which findings a person looks at first, and check it against findings people have already judged before you rely on it.
 
 ## Chapter 7: Context management in production
 
@@ -639,10 +717,15 @@ Models attend well to the beginning and end of the context window and poorly to 
 
 - **Trim tool outputs** to the fields the next step needs before appending them to history.
 - **Prune ceremony**: "file saved successfully" messages and other irrelevant successes.
-- **Progressive summarization**: every N tool calls, replace detailed history with a summary.
-- **Key-fact extraction**: pull names, numbers, dates, and decisions into a persistent structured block at the prompt's top.
+- **Progressive summarization**: every N tool calls, replace detailed history with a summary. The risk is that exact values blur: "$847.20, order 19384, promised by June 3" becomes "a recent refund issue". Pull those facts out first.
+- **Sliding window**: send only the last N turns, or only the newest retrieved results. It caps the size, and whatever slides out is gone for the model.
+- **Key-fact extraction**: pull names, numbers, dates, and decisions into a persistent structured block at the prompt's top. It goes into every request, outside the summarized or windowed history, with one entry per issue when a customer brings several.
 - **Scratchpad files**: persist findings outside the window entirely, and read back only what is needed.
 - **Subagent offloading**: ten files to analyze means ten focused subagent contexts returning summaries, never one context holding all ten.
+
+Tool definitions take their share too. Every name, description and schema you send counts as input on each request, before the conversation starts, and a few connected MCP servers can add tens of thousands of tokens. Send the tools the task needs, or defer the rest with tool search.
+
+On current models, editing or dropping earlier turns in your own code can also invalidate Claude's thinking blocks, and the API then answers with a 400 error. Server-side context editing and compaction shorten the history without that problem.
 
 ### 7.3 Position-aware input and scratchpads
 
@@ -683,7 +766,7 @@ Signals that the model has lost the thread:
 - Re-running tools whose results are already in history
 - Citing information never provided
 
-Remediation: scratchpads, subagent offloading, and compaction of the conversation while preserving essentials.
+Remediation: scratchpads, subagent offloading, and compaction of the conversation (`/compact` in Claude Code) while preserving essentials. Between phases of a long exploration, summarize what the first phase found and give that summary to the subagents of the next one.
 
 ## Chapter 8: Reliability, escalation, and recovery
 
@@ -704,6 +787,14 @@ Do NOT escalate merely because:
 - The task is complex but sits inside clear policy
 
 The mental model: **complexity is the agent's job; ambiguity is a human's.** Handoffs are structured: state, history summary, what was attempted, why escalation fired.
+
+Three finer points come up in the support scenario:
+
+- **An explicit request for a person is honored at once**, without investigating first. A customer who is only frustrated gets an acknowledgement and a solution if the case is simple; escalate if they ask again.
+- **Silence in the policy counts as ambiguity.** If the policy covers price adjustments on your own site and the customer asks to match another store's price, that is a case for a human.
+- **Several matching customers mean one more question.** Ask for another identifier, such as an order number or postcode. Picking the most likely match is the trap.
+
+Put these criteria in the system prompt with a few examples of both outcomes.
 
 ### 8.2 Error propagation in chains
 
@@ -737,9 +828,13 @@ Without the annotation, "no issues found in the audit" and "no issues found in t
 
 When synthesizing from multiple sources: map every claim to its source (URL, document, excerpt, date). When sources conflict, annotate BOTH values with attribution and surface the conflict; silently picking one is the tested anti-pattern. Distinguish quotes, paraphrases, and inferences, and track recency.
 
+Attribution usually gets lost in the summarizing steps, so make it part of the format: each subagent returns claim, source, excerpt and date as separate fields, and every later step keeps them. The date matters because two figures from different years can look like a contradiction and be a change over time. In the final report, separate well-established findings from contested ones, and give each type of content the form that suits it: figures in tables, events in prose, technical findings in lists.
+
 ### 8.6 Quality assurance beyond the average
 
 A 97% aggregate accuracy can conceal complete failure on a rare document type: if 90% of inputs are easy, the hard 10% can be failing entirely behind a comfortable average. The tested answer is **stratified sampling**: sample by document type AND by field, set thresholds per stratum, and route low-confidence extractions to human review rather than accepting them silently.
+
+Confidence is useful here on one condition. Have the model score each field, then set the review thresholds against a labeled validation set, so you know what a 0.9 really means for that field. Keep sampling the high-confidence group as well: a new kind of error can sit there for weeks, because nobody else is looking. Check accuracy per document type and field before you reduce human review.
 
 ---
 
@@ -749,41 +844,41 @@ Revision-oriented summaries. Each domain lists what you must know (facts) and wh
 
 ## Domain 1: Agentic Architecture & Orchestration (27%)
 
-**Know:** the agentic loop and `stop_reason` semantics; hub-and-spoke rules (isolated contexts, explicit data passing, coordinator-mediated communication); parallel vs sequential vs hybrid execution; fixed vs dynamic decomposition; state-machine modeling; `--resume` vs `fork_session`; token budget mechanics (soft warning ~80%, programmatic hard stop).
+**Know:** the agentic loop and `stop_reason` semantics; hub-and-spoke rules (isolated contexts, explicit data passing, coordinator-mediated communication); parallel vs sequential vs hybrid execution; fixed vs dynamic decomposition; state-machine modeling; `--resume` vs `fork_session` vs a fresh session with a summary; `AgentDefinition` and the `Task` (now `Agent`) tool in `allowedTools`; hooks that gate a call or normalize a result; token budget mechanics (soft warning ~80%, programmatic hard stop).
 
-**Be able to:** design a loop that terminates on semantics rather than iteration caps; decide what context a subagent genuinely needs; choose parallel or sequential from data dependencies; recognize over-decomposition; place a token budget outside the model's control.
+**Be able to:** design a loop that terminates on semantics rather than iteration caps; decide what context a subagent genuinely needs; choose parallel or sequential from data dependencies; recognize over-decomposition and a split that is too narrow; block a step until its prerequisite has run; place a token budget outside the model's control.
 
 **Anti-patterns:** parsing prose for termination; iteration caps as primary stop; sharing full coordinator context with subagents; few-shot examples to enforce tool ordering; letting one subagent failure cascade.
 
 ## Domain 2: Tool Design & MCP Integration (18%)
 
-**Know:** descriptions are the routing mechanism; the 4-5 tool sweet spot and degradation at ~18+; the three `tool_choice` values; the isRetryable error taxonomy; `.mcp.json` (project, committed) vs `~/.claude.json` (user, personal); `${ENV_VAR}` secret expansion; MCP tools vs resources vs prompts; built-in tool purposes.
+**Know:** descriptions are the routing mechanism; the 4-5 tool sweet spot and degradation at ~18+; the three `tool_choice` values; the isRetryable error taxonomy and the MCP `isError` flag; `.mcp.json` (project, committed) vs `~/.claude.json` (user, personal); `${ENV_VAR}` secret expansion; MCP tools vs resources vs prompts; built-in tool purposes.
 
-**Be able to:** write a description with purpose, parameters, boundaries, examples, and error behavior; classify an error's retryability; design a structured error response with partial results; distinguish access failure from empty result; choose the correct MCP capability type for a requirement.
+**Be able to:** write a description with purpose, parameters, boundaries, examples, and error behavior; classify an error's retryability; design a structured error response with partial results; distinguish access failure from empty result; choose the correct MCP capability type for a requirement; rename or split tools that overlap.
 
 **Anti-patterns:** routing by tool name; the everything-agent with 18+ tools; raw secrets in committed config; generic "error occurred" responses; empty-result-as-success.
 
 ## Domain 3: Claude Code Configuration & Workflows (20%)
 
-**Know:** the CLAUDE.md hierarchy and which levels are version controlled; the team-standards-in-user-config trap; `.claude/rules/` path scoping; skill frontmatter (`context: fork`, `allowed-tools`, `argument-hint`); hook events and their `settings.json` syntax; Plan Mode criteria; headless flags (`-p`, `--output-format json`, `--tools` to restrict, `--allowedTools` to pre-approve).
+**Know:** the CLAUDE.md hierarchy and which levels are version controlled; the team-standards-in-user-config trap; `.claude/rules/` path scoping; skill frontmatter (`context: fork`, `allowed-tools`, `argument-hint`); permission rules (deny, then ask, then allow) and hooks as enforced configuration; hook events and their `settings.json` syntax; Plan Mode criteria and the Explore subagent; headless flags (`-p`, `--output-format json`, `--json-schema`, `--tools` to restrict, `--allowedTools` to pre-approve, `--max-turns` and `--max-budget-usd` to limit, `--system-prompt` to replace and `--append-system-prompt` to extend); `REVIEW.md` for code review only.
 
-**Be able to:** place a rule at the correct hierarchy level; convert a "Claude must always/never" requirement into the right hook; scope a skill's tools to least privilege; decide Plan Mode vs direct execution from the change's shape; wire a CI review that stays non-interactive and reports only new findings.
+**Be able to:** place a rule at the correct hierarchy level; sort a requirement into preference (CLAUDE.md), prohibition (deny rule) or action that must run every time (hook); pick a glob rule or a directory CLAUDE.md; scope a skill's tools to least privilege; decide Plan Mode vs direct execution from the change's shape; wire a CI review that stays non-interactive, stops itself at a turn or spend limit, and reports only new findings.
 
-**Anti-patterns:** team standards in `~/.claude/CLAUDE.md`; CLAUDE.md guidance where a hook is required; skills with unrestricted tools; CI invocations without `-p`; self-review in the generation session.
+**Anti-patterns:** team standards in `~/.claude/CLAUDE.md`; CLAUDE.md guidance where a hook is required; skills with unrestricted tools; CI invocations without `-p` or without limits; self-review in the generation session.
 
 ## Domain 4: Prompt Engineering & Structured Output (20%)
 
-**Know:** explicit-testable-criteria doctrine; few-shot's scope (format and reasoning yes, compliance no); prompt chaining stages; nullable/unclear/other schema design; the validation-retry loop's inputs; execution errors vs information gaps; the full Batch vs real-time table; multi-instance review rationale.
+**Know:** explicit-testable-criteria doctrine; few-shot's scope (format and reasoning yes, compliance no); prompt chaining stages; nullable/unclear/other schema design; the validation-retry loop's inputs; execution errors vs information gaps; the full Batch vs real-time table; what false positives do to developer trust; multi-instance review rationale.
 
-**Be able to:** rewrite vague guidance into testable criteria; build a 2-4 example few-shot set including negative examples; design a schema that survives missing and ambiguous data; construct a retry prompt; route a workload correctly between Batch and real-time; set up unbiased review.
+**Be able to:** rewrite vague guidance into testable criteria; build a 2-4 example few-shot set including negative examples; design a schema that survives missing and ambiguous data; construct a retry prompt; add fields that expose conflicts (`calculated_total` beside `stated_total`); route a workload correctly between Batch and real-time and work out how often to submit; set up unbiased review.
 
 **Anti-patterns:** "be conservative/thorough" as instructions; few-shot for ordering; retrying to conjure absent data; Batch behind a waiting user; prompt-only JSON formatting; enums with no escape value.
 
 ## Domain 5: Context Management & Reliability (15%)
 
-**Know:** lost-in-the-middle and its mitigations; trimming, pruning, progressive summarization, key-fact blocks, scratchpads, subagent offloading; degradation signals; escalation triggers and non-triggers; manifest-based crash recovery; idempotency, circuit breakers, graceful degradation; claim-source provenance and conflict annotation; stratified vs random sampling.
+**Know:** lost-in-the-middle and its mitigations; trimming, pruning, progressive summarization and what it blurs, sliding windows and what they drop, the context that tool definitions consume, key-fact blocks, scratchpads, subagent offloading; degradation signals; escalation triggers and non-triggers; manifest-based crash recovery; idempotency, circuit breakers, graceful degradation; claim-source provenance, dates and conflict annotation; confidence scores calibrated on labeled data; stratified vs random sampling.
 
-**Be able to:** restructure a prompt so critical facts lead; detect degradation from behavioral signals; write an escalation policy that fires on ambiguity and irreversibility, never on sentiment or self-confidence; design a checkpoint manifest; expose a per-stratum quality view that an aggregate metric hides.
+**Be able to:** restructure a prompt so critical facts lead; detect degradation from behavioral signals; write an escalation policy that fires on ambiguity and irreversibility, never on sentiment or self-confidence; ask for another identifier when several customers match; design a checkpoint manifest; expose a per-stratum quality view that an aggregate metric hides.
 
 **Anti-patterns:** "bigger context window" as an attention fix; no state persistence in long workflows; aggregate accuracy without stratification; discarding partial results; silent conflict resolution between sources.
 
@@ -797,7 +892,7 @@ Five layers, in order. Each builds on the previous, and the free layers take you
 
 | Step | Resource | Cost |
 |------|----------|------|
-| 1. Learn the vocabulary | [Anthropic Partner Academy courses](https://claude.com/partners), the official exam guide, and the [Anthropic Academy courses](https://www.anthropic.com/learn) mapped in Resources | Free |
+| 1. Learn the vocabulary | [Anthropic Partner Academy courses](https://claude.com/partners), the official exam guide, and the [Claude Academy courses](https://academy.claude.com/courses) mapped in Resources | Free |
 | 2. Go to the source | [The Claude Developer Platform docs](https://platform.claude.com/docs) (API, tool use, Agent SDK, MCP) and [the Claude Code docs](https://code.claude.com/docs) | Free |
 | 3. First calibration | [30 practice questions with explanations](./practice-questions.md) in this repo | Free |
 | 4. Full calibration | [Six full-length scenario-format practice tests and a 500-card flashcard deck](https://preporato.com/certificates/claude-certified-architect) on Preporato, built on the exact domain weights; the page has free sample questions to try first | Paid |
@@ -841,7 +936,9 @@ Five mental models for evaluating answer choices:
 | `isRetryable: true` | `isRetryable: false` | Transient vs validation/permission/logic |
 | Batch API | Real-time API | 50% cheaper, up to 24h, no SLA vs instant |
 | Plan Mode | Direct execution | Multi-file/architectural vs single-file/obvious |
-| Hooks | CLAUDE.md instructions | Deterministic vs probabilistic |
+| Hooks and deny rules | CLAUDE.md instructions | Deterministic vs probabilistic |
+| `--append-system-prompt` | `--system-prompt` | Adds to the default prompt vs replaces it |
+| `REVIEW.md` | `CLAUDE.md` | Read by code review only vs loaded in every session |
 | Stratified sampling | Random sampling | Catches per-type failures vs masks them |
 | `--resume` | `fork_session` | Continue same session vs independent branch |
 | Access failure | Valid empty result | Different failures demanding different recovery |
@@ -851,7 +948,7 @@ Five mental models for evaluating answer choices:
 
 **Time.** 120 minutes, 60 questions, so 2 minutes average. The four scenarios are picked for you at random, so there is nothing to choose: give each about 25 minutes, read the scenario introduction once properly before its first question, and keep the last 15 minutes for flagged items. Change an answer only on a definite error.
 
-**Per question**, check how many responses it asks for, then identify three things before reading the choices: which domain is being tested, whether it asks for the right approach or the anti-pattern, and whether the Golden Rule applies.
+**Per question**, identify three things before reading the choices: which domain is being tested, whether it asks for the right approach or the anti-pattern, and whether the Golden Rule applies.
 
 **Named trap patterns.** "Update the system prompt to always..." when a mechanism exists. "Increase the context window" for attention problems. "Use Claude's confidence score" for escalation. "Add more few-shot examples" for ordering compliance. "97% accuracy proves it works" without stratification.
 
@@ -904,15 +1001,14 @@ Twelve fresh questions in the exam's style, with reasoning. (These are written f
 
 **Answer: D.** Partial results plus context (say, the 47 of 120 files it did scan) enable an informed recovery decision. Option A is empty-as-success, C is context-free failure, and B throws away three successful scans.
 
-**Q6. (Select TWO)** Which placements make a team-wide "always run tests before commit" requirement actually binding for everyone?
+**Q6.** A research assistant retrieves 25 passages per question and sends all of them in one prompt. Reviewers find that it often misses the decisive passage when that passage sits around position 12. Which change addresses the cause?
 
-- A) The project's committed `.claude/CLAUDE.md`
-- B) Each developer's own `~/.claude/CLAUDE.md`
-- C) A note about testing in the repository README
-- D) A few-shot example in each developer's personal config
-- E) A `PreToolUse` hook in committed project settings, on `git commit`
+- A) Move the assistant to a model with a larger context window for these questions
+- B) Raise the count to 50 passages, so the decisive one is more likely to be included
+- C) Re-rank the passages, send only the best few, and put the question after them
+- D) Tell the system prompt to read all of the passages with the same level of care
 
-**Answer: A and E.** Project-level, version-controlled placement reaches the team (A), and the hook makes it enforcement rather than guidance (E). The hook is the stronger of the two; the CLAUDE.md line alone is probabilistic but at least correctly scoped. Options B and D are personal scope, and C is invisible to Claude in most workflows.
+**Answer: C.** The passage is retrieved and then lost in the middle, so the fix is fewer passages in better positions. Option A adds room and leaves the attention curve as it is, B buries the passage deeper, and D is a request with no mechanism behind it.
 
 **Q7.** A nightly compliance job summarizes 40,000 support transcripts. Cost is the concern; nobody reads results before morning. Which delivery mechanism?
 
@@ -957,7 +1053,7 @@ Twelve fresh questions in the exam's style, with reasoning. (These are written f
 - C) A `PreToolUse` hook on Bash in committed project settings that blocks violations
 - D) A note in each developer's own `~/.claude/CLAUDE.md`, set up during onboarding
 
-**Answer: C.** "Never, for any developer, no exceptions" is enforcement, and only a blocking `PreToolUse` hook in *committed project* settings delivers it: its script inspects the command and exits 2 (or returns a deny decision), deterministically and before execution. Option A is probabilistic guidance, B fires after the damage, and D is personal scope that reaches nobody else.
+**Answer: C.** "Never, for any developer, no exceptions" is enforcement, and among these options only the blocking `PreToolUse` hook in *committed project* settings delivers it: its script inspects the command and exits 2 (or returns a deny decision), deterministically and before execution. Option A is probabilistic guidance, B fires after the damage, and D is personal scope that reaches nobody else.
 
 **Q12.** A developer keeps personal sandbox URLs and test credentials paths in the project's committed CLAUDE.md "so Claude remembers them", and teammates complain about the noise. Where does that content belong?
 
@@ -990,9 +1086,9 @@ You are ready when every line is true:
 - [ ] I know the CLAUDE.md hierarchy, what is version controlled, and the team-config trap
 - [ ] I know `.mcp.json` vs `~/.claude.json` and `${ENV_VAR}` secret expansion
 - [ ] I can distinguish MCP tools, resources, and prompts
-- [ ] I know hook events and why hooks beat CLAUDE.md for guarantees
+- [ ] I can sort a requirement into CLAUDE.md, a deny rule, or a hook, and I know why the last two are guarantees
 - [ ] I know `context: fork`, `allowed-tools`, and path-scoped rules
-- [ ] I know the headless flags: `-p`, `--output-format json`, `--tools` (restrict) and `--allowedTools` (pre-approve)
+- [ ] I know the headless flags: `-p`, `--output-format json`, `--tools` (restrict), `--allowedTools` (pre-approve), `--max-turns` and `--max-budget-usd` (limit)
 - [ ] I can rewrite vague prompt guidance into explicit, testable criteria
 - [ ] I know few-shot teaches format and reasoning but cannot enforce ordering
 - [ ] I know schemas fix syntax errors, review catches semantic errors
@@ -1001,6 +1097,7 @@ You are ready when every line is true:
 - [ ] I know the full Batch vs real-time table and both trap directions
 - [ ] I know why independent review sessions beat self-review
 - [ ] I can explain lost-in-the-middle and its mitigations
+- [ ] I know what a sliding window drops, and that tool definitions use context on every request
 - [ ] I can detect context degradation and remediate with scratchpads, compaction, and offloading
 - [ ] I can design manifest-based crash recovery with idempotent tools
 - [ ] I know why aggregate accuracy masks per-type failures and how stratified sampling fixes it
@@ -1012,11 +1109,11 @@ You are ready when every line is true:
 **Official (free):**
 - [Claude Certified Architect - Foundations](https://anthropic-partners.skilljar.com/claude-certified-architect-foundations-certification) on the Anthropic Partner Academy: the exam guide, prep courses, and registration
 - [Claude Developer Platform docs](https://platform.claude.com/docs) (API, agents, tool use, MCP) and [Claude Code docs](https://code.claude.com/docs)
-- Anthropic Academy courses, mapped to this exam's domains:
-  - [Claude Code 101](https://anthropic.skilljar.com/claude-code-101) and [Claude Code in Action](https://anthropic.skilljar.com/claude-code-in-action): the 20% Claude Code domain
-  - [Introduction to Model Context Protocol](https://anthropic.skilljar.com/introduction-to-model-context-protocol) and [MCP: Advanced Topics](https://anthropic.skilljar.com/model-context-protocol-advanced-topics): the 18% tool design and MCP domain
-  - [Introduction to subagents](https://anthropic.skilljar.com/introduction-to-subagents) and [Introduction to agent skills](https://anthropic.skilljar.com/introduction-to-agent-skills): orchestration and Claude Code configuration
-  - [Building with the Claude API](https://anthropic.skilljar.com/claude-with-the-anthropic-api): the API foundation everything else builds on
+- Claude Academy courses (Anthropic's free course site, which replaced anthropic.skilljar.com), mapped to this exam's domains:
+  - [Claude Code 101](https://academy.claude.com/courses/claude-code-101) and [Claude Code in Action](https://academy.claude.com/courses/claude-code-in-action): the 20% Claude Code domain
+  - [Introduction to Model Context Protocol](https://academy.claude.com/courses/introduction-to-model-context-protocol) and [MCP: Advanced Topics](https://academy.claude.com/courses/model-context-protocol-advanced-topics): the 18% tool design and MCP domain
+  - [Introduction to subagents](https://academy.claude.com/courses/introduction-to-subagents) and [Introduction to agent skills](https://academy.claude.com/courses/introduction-to-agent-skills): orchestration and Claude Code configuration
+  - [Building with the Claude API](https://academy.claude.com/courses/building-with-the-claude-api): the API foundation everything else builds on
 
 **Free articles (preporato.com):**
 - [CCA-F complete guide](https://preporato.com/blog/claude-certified-architect-complete-guide-2026) · [Cheat sheet](https://preporato.com/blog/claude-certified-architect-cheat-sheet-2026) · [Domains breakdown](https://preporato.com/blog/cca-f-exam-domains-complete-breakdown-2026) · [Exam format](https://preporato.com/blog/cca-f-exam-format-structure-what-to-expect) · [How to pass first attempt](https://preporato.com/blog/how-to-pass-cca-f-first-attempt-2026) · [Hardest topics by attempt data](https://preporato.com/blog/hardest-cca-f-exam-topics-practice-attempt-data-2026)
@@ -1030,4 +1127,4 @@ You are ready when every line is true:
 
 ---
 
-*Not affiliated with Anthropic. Exam details reflect the program as of November 2026; the Partner Academy is authoritative. Found an error? [Open an issue](https://github.com/preporato/claude-certification-guide/issues).*
+*Not affiliated with Anthropic. Exam details reflect the program as of December 2026; the Partner Academy is authoritative. Found an error? [Open an issue](https://github.com/preporato/claude-certification-guide/issues).*

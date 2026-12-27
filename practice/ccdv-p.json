@@ -151,7 +151,7 @@
       "answer": [
         "a"
       ],
-      "explanation": "The binding constraint is input tokens (requests sit at 30% of their limit), and the repeated document is the bulk of them; on most models cache reads don't count toward the input-token limit, so caching raises throughput and cuts cost ({a}). More requests per minute ({b}) raises a limit the service isn't near, splitting ({c}) sends the same tokens in more requests, and retries ({d}) add load without changing the token volume."
+      "explanation": "The binding constraint is input tokens (requests sit at 30% of their limit), and the repeated document is the bulk of them; by default cache reads don't count toward the input-token limit, so caching raises throughput and cuts cost ({a}). More requests per minute ({b}) raises a limit the service isn't near, splitting ({c}) sends the same tokens in more requests, and retries ({d}) add load without changing the token volume."
     },
     {
       "domain": "d2",
@@ -483,7 +483,7 @@
       "answer": [
         "a"
       ],
-      "explanation": "Scripted runs should load only the configuration the pipeline intends, and `--bare` skips locally discovered hooks, plugins, MCP servers, and CLAUDE.md files ({a}). Continuing yesterday's session ({b}) adds more uncontrolled state, bypassing permissions ({c}) removes safety checks without fixing the configuration drift, and wiping the home directory ({d}) is a fragile partial fix."
+      "explanation": "Scripted runs should load only the configuration the pipeline intends, and `--bare` skips locally discovered hooks, plugins, MCP servers, and CLAUDE.md files ({a}). Continuing yesterday's session ({b}) adds more uncontrolled state, bypassing permissions ({c}) removes the approval step, and the stray hooks and `CLAUDE.md` still load, and wiping the home directory ({d}) is a fragile partial fix."
     }
   ]
 }

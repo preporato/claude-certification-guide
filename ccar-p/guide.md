@@ -2,9 +2,7 @@
 
 A full preparation guide for Anthropic's Professional-tier architect exam. Part I teaches the material by topic. Part II re-indexes it by exam domain and the official skills for revision. Part III covers trap answers, worked questions, and a final checklist.
 
-Maintained by [preporato.com](https://preporato.com). Facts checked in November 2026 against the official exam guide (version 1.1, effective December 7, 2026), Anthropic's program pages, and the current Claude API and Claude Code documentation.
-
-> **Which version this guide covers.** CCAR-P changes on December 7, 2026: 70 questions instead of 63, new domain weights, and rewritten skills in every domain. The seven domains keep their names. This guide follows the new blueprint. Testing on or before December 6? Read [Taking CCAR-P before December 7](#taking-ccar-p-before-december-7) first.
+Maintained by [preporato.com](https://preporato.com). Facts checked in December 2026 against the official exam guide (version 1.1, effective December 7, 2026), Anthropic's program pages, and the current Claude API and Claude Code documentation.
 
 ---
 
@@ -12,7 +10,6 @@ Maintained by [preporato.com](https://preporato.com). Facts checked in November 
 
 - [Introduction](#introduction)
 - [Exam format](#exam-format)
-- [Taking CCAR-P before December 7](#taking-ccar-p-before-december-7)
 - **Part I: The material**
   - [Chapter 1: Architecture patterns and solution design](#chapter-1-architecture-patterns-and-solution-design)
   - [Chapter 2: Models, prompting, and context engineering](#chapter-2-models-prompting-and-context-engineering)
@@ -71,22 +68,6 @@ The exam reads like an enterprise engagement. Where the Foundations tier ([CCA-F
 | 6. Stakeholder Communication and Lifecycle Management | 7% | ~4 | Unsupportable commitments, ADRs, handoff completeness |
 | 7. Developer Productivity and Operational Enablement | 8% | ~5 | Packaging workflows, Agent SDK and Claude Code configuration, accountability for AI code |
 
-## Taking CCAR-P before December 7
-
-Exams through December 6, 2026 follow the earlier guide: **63 questions, all scored**, in 120 minutes, across the same seven domains with different weights.
-
-| Domain | Until December 6 | From December 7 |
-|---|---|---|
-| Solution Design and Architecture | 17% | 18% |
-| Claude Models, Prompting, and Context Engineering | 13% | 13% |
-| Integration | 19% | 21% |
-| Evaluation, Testing, and Optimization | 16% | 17% |
-| Governance, Safety, and Risk Management | 14% | 16% |
-| Stakeholder Communication and Lifecycle Management | 14% | 7% |
-| Developer Productivity and Operational Enablement | 7% | 8% |
-
-On the earlier exam, give stakeholder work twice the time this guide's weighting suggests: discovery outputs, the lifecycle phases, SLAs with error budgets, and ADRs (all in Chapter 7). The newer skills in this guide (deployment surfaces and runtimes, idempotency, experimental design, model migration, plugin packaging) appear rarely or not at all on the earlier version.
-
 ---
 
 # Part I: The material
@@ -134,19 +115,21 @@ Where the model runs is an architecture decision with consequences.
 | Surface | Strengths | Trade-offs to accept |
 |---------|----------|---------------------|
 | Anthropic API (first party) | New models and features first | Data is processed outside your cloud account |
-| Amazon Bedrock, Google Vertex AI, Microsoft Foundry | Inside your existing cloud boundary, billing, IAM, and compliance attestations | Features can arrive later or not at all; some runtimes aren't offered there |
+| Cloud marketplace, operated by Anthropic (Claude Platform on AWS, the Anthropic-managed offering on Google Cloud) | Cloud billing and IAM with most of the first-party features | Anthropic processes the data, so it doesn't meet an obligation to stay inside the cloud provider's boundary |
+| Operated by the cloud provider (Amazon Bedrock, Google Vertex AI) or offered on Microsoft Foundry | Existing cloud contracts, billing, and IAM; on Bedrock and Vertex AI also the provider's boundary and compliance attestations | Features can arrive later or not at all; some runtimes aren't offered there. Foundry is run by Anthropic, so check where each deployment processes data |
 
 | Agent runtime | Who owns the loop and session state | Fits |
 |---------------|-------------------------------------|------|
 | Messages API loop (your code) | You | Full control, any surface |
 | Self-hosted Agent SDK or headless Claude Code | You, on your infrastructure | A capable agent harness inside your boundary |
-| Claude Managed Agents | Anthropic hosts the loop and a per-session sandbox | Speed, no session state to own; available on Anthropic's platform rather than every cloud surface |
+| Claude Managed Agents (beta) | The provider hosts the loop and the session state, by default with a sandbox per session | Speed, no session state to own. Offered on the Claude API, Claude Platform on AWS, the Anthropic-managed offering on Google Cloud, and Amazon Bedrock, where AWS runs it and tools run in your AWS account. Vertex AI and Foundry don't have it |
 
 Rules the exam leans on:
 
-- **A residency obligation is binding.** If model inputs must stay inside a cloud boundary, the cloud surface wins, and you accept its feature lag and own the agent runtime and session state yourself.
+- **A residency obligation is binding.** If model inputs must stay inside a cloud boundary, the cloud surface wins, and you accept its feature lag. On a surface without a hosted runtime, you also own the agent loop and session state yourself.
 - **Zero data retention (ZDR) governs how long data is kept, not where it is processed.** It never satisfies a residency obligation on its own.
 - **Surface choice constrains runtime choice.** An answer claiming every requirement is met with no trade-off is usually wrong.
+- **Check the current availability page before you commit.** Surfaces gain features every month (the hosted runtime reached Bedrock in December 2026), so record the date of the check in the decision record. In an exam item, the facts in the scenario decide.
 
 ## Chapter 2: Models, prompting, and context engineering
 
@@ -154,6 +137,7 @@ Rules the exam leans on:
 
 | Tier | Optimizes for | Pick it when |
 |------|--------------|--------------|
+| Fable class | The most demanding reasoning, above Opus in capability and price | Your own evals show that Opus at higher effort still falls short |
 | Opus class | Hardest reasoning, long-horizon agentic work | Failure is expensive and volume is low |
 | Sonnet class | Capability, cost, and latency in balance | The production default for most enterprise workloads |
 | Haiku class | Lowest cost and latency | High-volume, well-bounded tasks: classification, routing, extraction |
@@ -164,12 +148,12 @@ Choose the tier that satisfies **every** binding constraint (latency, cost, qual
 def answer(query: str) -> str:
     triage = client.messages.create(
         model="claude-haiku-5-5", max_tokens=16,
-        output_config={"effort": "low"},
+        thinking={"type": "disabled"},      # thinking counts toward max_tokens
         messages=[{"role": "user", "content": f"Reply SIMPLE or COMPLEX only:\n{query}"}],
     )
     label = next(b.text for b in triage.content if b.type == "text").strip()
 
-    model = "claude-haiku-5-5" if label == "SIMPLE" else "claude-sonnet-5-5"
+    model = "claude-haiku-5-5" if label == "SIMPLE" else "claude-sonnet-5-6"
     response = client.messages.create(model=model, max_tokens=4000,
                                       messages=[{"role": "user", "content": query}])
     return next(b.text for b in response.content if b.type == "text")
@@ -195,7 +179,7 @@ Pick the technique that addresses the **observed failure** at the lowest token c
 
 Analyze what fills the context against the token budget and the call volume: repeated system prompts, tool definitions loaded on every call, documents resent each turn, bloated tool outputs. Reduce what doesn't carry task-relevant information, and cache what must be resent.
 
-Prompt caching stores the processed form of a stable prefix so repeated calls skip reprocessing it. Cache reads bill at a tenth of the base input rate or less, depending on the model; writes cost 1.25x for the default 5-minute cache and 2x for the 1-hour cache.
+Prompt caching stores the processed form of a stable prefix so repeated calls skip reprocessing it. Cache reads bill at 10% of the base input rate on most models, 5% on Opus and Sonnet 5.5 and 5.6, and 2.5% on Fable 5.1 and 5.2; writes cost 1.25x for the default 5-minute cache and 2x for the 1-hour cache.
 
 - **It is a prefix match.** Any byte change invalidates everything after it. The render order is tools, then system, then messages.
 - **Breakpoints by change cadence.** One after content that never changes (tools, policies), another after content that changes a few times a day (a per-customer document), and the per-request content last. A breakpoint placed after the per-request question makes every prefix unique.
@@ -224,6 +208,8 @@ For long-running agents, allocate reasoning where it pays: higher effort for pla
 | Memory tool | The agent writes durable notes to a store it reads later | Knowledge that must outlive one session |
 | Compaction | Summarizes earlier history into a shorter form | Long conversations where the thread of decisions matters |
 
+The three combine: clear dead tool results first, compact when the conversation itself grows long, and write to memory whatever must survive both. A strict latency target favors compaction that runs in the background while work continues. A strict accuracy target favors keeping exact figures in a facts block or in memory, because a summary blurs them.
+
 Attention also concentrates at the edges of the window: critical instructions and key facts go at the beginning or end.
 
 ## Chapter 3: Integration mechanisms
@@ -238,7 +224,7 @@ The heaviest domain (21%). Expect a dozen questions.
 | Direct API / CLI | A direct integration with the service | One application, low latency, full control, no reuse need |
 | Agent-to-agent hand-off | Delegation between autonomous systems with their own tools and reasoning | Distinct responsibility domains that must operate, scale, and fail independently |
 
-Weigh **latency** (every hop adds time; a direct call is fastest), **security** (who authenticates to what), and **statefulness** (does the other side keep state across calls?). "Multiple teams and clients need the same tool" means MCP; a one-off inside a single product means direct, and wrapping it in a protocol layer adds maintenance without benefit.
+Weigh **latency** (every hop adds time; a direct call is fastest), **security** (who authenticates to what), and **statefulness** (does the other side keep state across calls?). MCP itself keeps no session in its current specification (2026-07-28): any server instance can answer any request, and a server that needs state across calls returns an explicit handle. A long-running task that must hold its own state between steps is a reason to hand it to another agent. "Multiple teams and clients need the same tool" means MCP; a one-off inside a single product means direct, and wrapping it in a protocol layer adds maintenance without benefit.
 
 ### 3.2 Least-privilege tool configuration
 
@@ -398,6 +384,8 @@ Models are deprecated on a published timeline. Given a deprecation date and regr
 | Large regressions, time remains | Stay pinned and defer, while fixing; plan the move before the retirement date |
 | Retirement imminent | Migrate with mitigations (narrower rollout, more review) rather than run on a model that is about to fail |
 
+Run the suite with your real request settings, because a new version can change defaults and accepted parameters as well as quality. Three examples from the current generation: Sonnet 5.6 defaults to `medium` effort where 5.5 used `high`, the newest Opus, Sonnet, and Fable models reject forced tool use, and "you MUST use this tool" wording that an older model needed can make a newer one call the tool too often.
+
 ## Chapter 6: Governance, safety, and compliance
 
 ### 6.1 Guardrail layers and placement
@@ -460,8 +448,8 @@ Match the control to the obligation, and pick the set that **evidences** it:
 
 | Obligation | Control |
 |-----------|---------|
-| Data must be processed in a jurisdiction or cloud boundary | Data residency through the deployment surface (Chapter 1.5) |
-| Data must not be retained by the provider | Retention settings and zero-data-retention arrangements where eligible |
+| Data must be processed in a jurisdiction or cloud boundary | Data residency through the deployment surface (Chapter 1.5); on the Claude API, `inference_geo` set to `"us"` keeps inference in the US |
+| Data must not be retained by the provider | Zero-data-retention arrangements where eligible. Check the model as well: Anthropic's Covered Models, which include Opus 5.6 and the Fable models, require 30-day retention unless the organization qualifies for an exemption |
 | Personal data minimization | PII detection and redaction before the model sees it, and in logs |
 | Demonstrable accountability | Audit logging of inputs, outputs, tool calls, and approvals |
 | Customers' data kept apart | Tenant isolation in storage, retrieval indexes, caches, and credentials |
@@ -568,10 +556,10 @@ The rule: an enterprise scenario asking how to **prevent** an action everywhere 
 
 ### 8.2 Configuring the Agent SDK and Claude Code
 
-- **Permission modes:** `default` (asks before edits and commands), `acceptEdits` (accepts file edits), `plan` (explores and plans without editing), `auto` (a classifier reviews actions instead of prompting), `dontAsk` (denies anything not pre-approved, useful for locked-down automation), `bypassPermissions` (skips prompts; isolated environments only).
+- **Permission modes:** `default` (shown as Manual: asks before edits and commands), `acceptEdits` (accepts file edits), `plan` (explores and plans without editing), `auto` (a classifier reviews actions instead of prompting; current versions start interactive sessions in it), `dontAsk` (denies anything not pre-approved, useful for locked-down automation), `bypassPermissions` (skips prompts; isolated environments only). Deny rules hold in all six.
 - **Hooks** enforce required steps and block dangerous ones deterministically.
 - **Subagent definitions** give a delegated task its own prompt, context, and minimal tool set.
-- **Headless and CI operation** (`claude -p`, or the Agent SDK in a pipeline) runs with the repository's committed configuration and the narrowest permissions the job needs.
+- **Headless and CI operation** (`claude -p`, or the Agent SDK in a pipeline) runs with the repository's committed configuration, the narrowest permissions the job needs, and a limit on turns and spend (`--max-turns`, `--max-budget-usd`).
 
 ### 8.3 Accountability for AI-generated code
 
@@ -585,7 +573,7 @@ When a team adopts AI-assisted development, the control that preserves human own
 
 **Skills tested:** Task Delegation Between Claude and Humans; End-to-End Architecture Evaluation; Architectural Pattern Selection; Orchestrator and Subagent Decomposition; Value-Based Architectural Decisions; Deployment Surface and Agent Runtime Selection.
 
-**Know:** reversibility, stakes, and accountability for delegation; the four patterns and the delegation boundary each sets; the four-part architecture; where decompositions fail; the five value pillars; surfaces, runtimes, and their trade-offs; ZDR is not residency.
+**Know:** reversibility, stakes, and accountability for delegation; the four patterns and the delegation boundary each sets; the four-part architecture; where decompositions fail; the five value pillars; surfaces, runtimes, and their trade-offs; who operates each surface; ZDR is not residency.
 
 **Be able to:** assign each process step to Claude, a person, or both; find the component that fails first under a stated condition; pick the simplest sufficient pattern; choose the surface and runtime a binding constraint demands and name the trade-off.
 
@@ -595,7 +583,7 @@ When a team adopts AI-assisted development, the control that preserves human own
 
 **Skills tested:** Model Tier Selection; System Prompt Diagnosis and Revision; Prompting Technique Selection; Context Composition and Token Economics; Cache Breakpoints and Reusable Packaging; Reasoning Effort and Context Lifecycle.
 
-**Know:** the tiers and why each rejected tier fails; underspecification vs over-constraint; the technique table including native thinking with effort; caching economics, breakpoints by cadence, Skill packaging; context editing vs memory tool vs compaction.
+**Know:** the tiers, Fable to Haiku, and why each rejected tier fails; underspecification vs over-constraint; the technique table including native thinking with effort; caching economics, breakpoints by cadence, Skill packaging; context editing vs memory tool vs compaction.
 
 **Be able to:** pick the tier that meets every binding constraint; revise a prompt without over-constraining; place breakpoints for a stated call pattern; allocate effort and a context strategy for a long-running agent.
 
@@ -661,10 +649,10 @@ Five layers, in order. Each builds on the previous, and the free layers take you
 
 | Step | Resource | Cost |
 |------|----------|------|
-| 1. Learn the vocabulary | The official exam guide and Partner Academy prep course, plus the [Anthropic Academy courses](https://anthropic.skilljar.com/) mapped in Resources | Free |
+| 1. Learn the vocabulary | The official exam guide and Partner Academy prep course, plus the [Claude Academy courses](https://academy.claude.com/courses) mapped in Resources | Free |
 | 2. Go to the source | [The Claude Developer Platform docs](https://platform.claude.com/docs) (integration, agents, evaluation, guardrails, cloud platforms) and [the Claude Code docs](https://code.claude.com/docs) | Free |
 | 3. First calibration | [30 practice questions with explanations](./practice-questions.md) in this repo | Free |
-| 4. Full calibration | [Full-length timed practice tests and a 500-card flashcard deck](https://preporato.com/certificates/claude-certified-architect-professional) on Preporato, including 70-question tests on the December 7 blueprint; the page has free sample questions to try first | Paid |
+| 4. Full calibration | [Full-length timed practice tests and a 500-card flashcard deck](https://preporato.com/certificates/claude-certified-architect-professional) on Preporato, including 70-question tests in the current format; the page has free sample questions to try first | Paid |
 | 5. Prove it hands-on | [Auto-graded build-and-submit projects](https://preporato.com/certificates/claude-certified-architect-professional) at the architecture level | Paid |
 
 Steps 1-3 cost nothing and tell you honestly where you stand. Steps 4-5 are how you close the gap they reveal.
@@ -814,7 +802,7 @@ Fifteen fresh questions in the exam's style. (Written for this guide; timed full
 - C) The Anthropic API, with all member data copied into Google Cloud as a backup
 - D) Vertex AI with Managed Agents, which satisfies both of the insurer's requirements at once
 
-**Answer: B.** The residency obligation is binding, so the cloud surface wins and the team accepts owning the runtime, and that some features may arrive later there. Option A confuses retention with residency, C still sends inputs outside the boundary, and D assumes a hosted runtime exists on that surface and that no trade-off is needed.
+**Answer: B.** The residency obligation is binding, so the cloud surface wins and the team accepts owning the runtime, and that some features may arrive later there. Option A confuses retention with residency, C still sends inputs outside the boundary, and D assumes a hosted runtime that Vertex AI doesn't offer. Managed Agents does exist in the Anthropic-managed offering on Google Cloud, but there Anthropic processes the data, which breaks the obligation.
 
 **Q14.** A model your production system is pinned to retires in five weeks. The candidate replacement passes 94% of your regression suite; the failures are all in one output-format slice, and two prompt changes fixed half of them in a quick test. What is the right plan?
 
@@ -836,7 +824,7 @@ Fifteen fresh questions in the exam's style. (Written for this guide; timed full
 
 ## 6-week study plan
 
-- **Weeks 1-2: baseline and gap map.** Check that your employer is in the [Claude Partner Network](https://claude.com/partners) (registration needs your company email). Read the exam guide that matches your exam date, complete the Partner Academy prep course, and map your experience against all seven domains and 39 skills honestly. Most candidates' gaps are governance, deployment surfaces, and evaluation design.
+- **Weeks 1-2: baseline and gap map.** Check that your employer is in the [Claude Partner Network](https://claude.com/partners) (registration needs your company email). Read the current exam guide (version 1.1), complete the Partner Academy prep course, and map your experience against all seven domains and 39 skills honestly. Most candidates' gaps are governance, deployment surfaces, and evaluation design.
 - **Weeks 3-4: the enterprise domains.** Work through the platform docs on integration, cloud deployment, and evaluation while practicing the judgment tables here (pattern and surface selection, reliability controls, root-cause isolation, migration). Run one experiment with several trials per case, calibrate one LLM judge against human labels, and write one ADR and one handoff runbook for a hypothetical engagement. The [hands-on projects](https://preporato.com/certificates/claude-certified-architect-professional) (paid) cover this ground with automatic grading.
 - **Weeks 5-6: calibrate.** Start with the [30 practice questions](./practice-questions.md) in this repo, then take [full-length timed practice tests](https://preporato.com/certificates/claude-certified-architect-professional). With seven domains, a comfortable average can hide a failing domain, so read the per-domain breakdown ruthlessly and drill the weak two. Final week: Part III daily, the [cheat sheet](https://preporato.com/blog/claude-certified-architect-professional-cheat-sheet-2026) the night before.
 
@@ -876,22 +864,22 @@ Expanded week-by-week version: [6-week CCAR-P study plan](https://preporato.com/
 ## Resources
 
 **Official (free):**
-- [Claude Certified Architect - Professional](https://anthropic-partners.skilljar.com/claude-certified-architect-professional-certification) on the Anthropic Partner Academy: both exam guides (testing through December 6, and from December 7), the prep course, and registration
+- [Claude Certified Architect - Professional](https://anthropic-partners.skilljar.com/claude-certified-architect-professional-certification) on the Anthropic Partner Academy: the exam guide, the prep course, and registration
 - [Claude Developer Platform docs](https://platform.claude.com/docs) and [Claude Code docs](https://code.claude.com/docs)
-- Anthropic Academy courses, mapped to this exam's domains:
-  - [Building with the Claude API](https://anthropic.skilljar.com/claude-with-the-anthropic-api): prompting, tool use, RAG, agents, MCP, production patterns
-  - [Introduction to Model Context Protocol](https://anthropic.skilljar.com/introduction-to-model-context-protocol) and [MCP: Advanced Topics](https://anthropic.skilljar.com/model-context-protocol-advanced-topics): the integration domain
-  - [Claude with Amazon Bedrock](https://anthropic.skilljar.com/claude-in-amazon-bedrock) and [Claude on Google Cloud](https://anthropic.skilljar.com/claude-with-google-vertex): the deployment surfaces behind solution-design scenarios
-  - [Claude Code in Action](https://anthropic.skilljar.com/claude-code-in-action): the developer productivity and enablement domain
+- Claude Academy courses (Anthropic's free course site, which replaced anthropic.skilljar.com), mapped to this exam's domains:
+  - [Building with the Claude API](https://academy.claude.com/courses/building-with-the-claude-api): prompting, tool use, RAG, agents, MCP, production patterns
+  - [Introduction to Model Context Protocol](https://academy.claude.com/courses/introduction-to-model-context-protocol) and [MCP: Advanced Topics](https://academy.claude.com/courses/model-context-protocol-advanced-topics): the integration domain
+  - [Claude with Amazon Bedrock](https://academy.claude.com/courses/claude-with-amazon-bedrock) and [Claude on Google Cloud](https://academy.claude.com/courses/claude-with-google-cloud-s-vertex-ai): the deployment surfaces behind solution-design scenarios
+  - [Claude Code in Action](https://academy.claude.com/courses/claude-code-in-action): the developer productivity and enablement domain
 
 **Free articles (preporato.com):**
-- [What changes on December 7](https://preporato.com/blog/ccar-p-exam-changes-december-2026) · [CCAR-P complete guide](https://preporato.com/blog/claude-certified-architect-professional-complete-guide-2026) · [Cheat sheet](https://preporato.com/blog/claude-certified-architect-professional-cheat-sheet-2026) · [Domains breakdown](https://preporato.com/blog/ccar-p-exam-domains-complete-breakdown-2026) · [Exam format](https://preporato.com/blog/ccar-p-exam-format-structure-what-to-expect-2026) · [How to pass first attempt](https://preporato.com/blog/how-to-pass-ccar-p-first-attempt-2026)
+- [What changed in December 2026](https://preporato.com/blog/ccar-p-exam-changes-december-2026) · [CCAR-P complete guide](https://preporato.com/blog/claude-certified-architect-professional-complete-guide-2026) · [Cheat sheet](https://preporato.com/blog/claude-certified-architect-professional-cheat-sheet-2026) · [Domains breakdown](https://preporato.com/blog/ccar-p-exam-domains-complete-breakdown-2026) · [Exam format](https://preporato.com/blog/ccar-p-exam-format-structure-what-to-expect-2026) · [How to pass first attempt](https://preporato.com/blog/how-to-pass-ccar-p-first-attempt-2026)
 - Topic guides: [enterprise deployment (Bedrock/Vertex/Foundry)](https://preporato.com/blog/ccar-p-enterprise-deployment-bedrock-vertex-foundry-guide) · [governance, guardrails & HITL](https://preporato.com/blog/ccar-p-governance-guardrails-hitl-compliance-guide) · [cost & latency optimization](https://preporato.com/blog/ccar-p-cost-latency-optimization-prompt-caching-guide) · [evaluation strategy](https://preporato.com/blog/ccar-p-evaluation-strategy-eval-datasets-metrics-guide) · [CCAR-P vs Developer - Professional](https://preporato.com/blog/claude-developer-professional-vs-architect-professional-2026)
 
 **Practice:**
 - [30 practice questions with explanations](./practice-questions.md) in this repo (free)
-- [The CCAR-P page on Preporato](https://preporato.com/certificates/claude-certified-architect-professional): free sample questions, then (paid) full-length timed practice tests on both blueprints, a 500-card flashcard deck, and auto-graded hands-on projects
+- [The CCAR-P page on Preporato](https://preporato.com/certificates/claude-certified-architect-professional): free sample questions, then (paid) full-length timed practice tests, a 500-card flashcard deck, and auto-graded hands-on projects
 
 ---
 
-*Not affiliated with Anthropic. Exam details reflect the program as of November 2026; the Partner Academy is authoritative. Found an error? [Open an issue](https://github.com/preporato/claude-certification-guide/issues).*
+*Not affiliated with Anthropic. Exam details reflect the program as of December 2026; the Partner Academy is authoritative. Found an error? [Open an issue](https://github.com/preporato/claude-certification-guide/issues).*

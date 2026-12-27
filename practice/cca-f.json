@@ -66,19 +66,17 @@
     {
       "domain": "d5",
       "scenario": "support",
-      "stem": "Which TWO events should trigger a handoff to a human agent? (Select TWO)",
+      "stem": "The agent is working through its open conversations. Which of these situations requires a handoff to a human agent?",
       "options": {
-        "a": "The customer asks to speak to a person",
-        "b": "The customer requests a $400 refund for an order the policy covers",
-        "c": "The customer writes in capital letters and says they are furious about a covered $90 refund",
-        "d": "The model reports a confidence score of 0.62 on its eligibility decision",
-        "e": "Answering the customer's question takes three tool calls"
+        "a": "A customer asks for a $400 refund on an order, and the returns policy clearly covers it",
+        "b": "A customer writes in capital letters and says they are furious about a covered $90 refund",
+        "c": "The model reports a confidence score of 0.62 on its decision about a covered $120 refund",
+        "d": "A customer's question needs three tool calls and two policy lookups before it can be answered"
       },
       "answer": [
-        "a",
-        "b"
+        "a"
       ],
-      "explanation": "An explicit request for a human ({a}) is a standing escalation trigger, and the $400 refund ({b}) crosses the $250 approval threshold, which makes the handoff mandatory under policy. Sentiment alone ({c}) is no trigger when the request sits inside clear policy; the agent can resolve it while acknowledging the frustration. Self-reported confidence ({d}) is poorly calibrated and makes an unreliable trigger. Task complexity ({e}) is the agent's job."
+      "explanation": "The $400 refund crosses the $250 approval threshold, so the handoff is mandatory even though the policy covers the return ({a}). Sentiment alone ({b}) is no trigger when the request sits inside clear policy; the agent can acknowledge the frustration and resolve it. Self-reported confidence ({c}) is poorly calibrated and makes an unreliable trigger. Extra lookups ({d}) are the agent's job. The other standing trigger is an explicit request for a person, which the agent honors at once."
     },
     {
       "domain": "d2",
@@ -128,19 +126,17 @@
     {
       "domain": "d5",
       "scenario": "audit",
-      "stem": "Last night the audit crashed at repository 27. The rerun started again from repository 1 and opened duplicate tickets for findings already reported. Which TWO changes fix this? (Select TWO)",
+      "stem": "Last night the audit crashed at repository 27. The rerun started again from repository 1 and opened duplicate tickets for findings already reported. Which change fixes both problems?",
       "options": {
-        "a": "Checkpoint progress to a manifest (repositories done, pending, results so far) and resume from it after a crash",
-        "b": "Make ticket creation idempotent, keyed by repository and finding id, so a replay can't create duplicates",
-        "c": "Give the scanners larger context windows, so that they remember everything that happened in the previous night's run",
-        "d": "Ask the coordinator at startup which repositories it had already finished before the crash last night",
-        "e": "Run the audit weekly instead of nightly"
+        "a": "Resume from a manifest of finished repositories, and key each ticket by repository and finding id",
+        "b": "Give the coordinator a larger context window, so that it still knows which repositories it finished",
+        "c": "Ask the coordinator at startup which repositories it had already finished before last night's crash",
+        "d": "Rerun all 40 repositories after a crash, and have someone close the duplicate tickets in the morning"
       },
       "answer": [
-        "a",
-        "b"
+        "a"
       ],
-      "explanation": "A manifest ({a}) lets the restarted coordinator continue from repository 27, and idempotent side effects ({b}) make any replayed step harmless; together they turn a crash into a delay. Context windows ({c}) don't survive a process crash, and the coordinator has no memory of the previous run to ask about ({d}), because the API is stateless. Running less often ({e}) leaves the failure in place."
+      "explanation": "A manifest lets the restarted coordinator continue from repository 27, and a key per finding makes ticket creation safe to repeat, so a replayed step can't open a duplicate ({a}). A context window ({b}) doesn't survive a process crash, whatever its size. The coordinator has no memory of the previous run to ask about ({c}), because the API is stateless. Cleaning up by hand ({d}) accepts both problems and pays for the scans twice."
     },
     {
       "domain": "d2",
@@ -234,19 +230,17 @@
     },
     {
       "domain": "d1",
-      "stem": "Long research tasks sometimes use ten times the expected tokens. Which TWO belong in a reliable token-budget design? (Select TWO)",
+      "stem": "Long research tasks sometimes use ten times the expected tokens, and nobody notices until the invoice arrives. Which design keeps each task within its budget?",
       "options": {
-        "a": "Track cumulative input and output tokens from each response's usage field inside the loop",
-        "b": "Stop the loop in code when the budget is reached, with a wrap-up instruction at about 80% of it",
-        "c": "A system-prompt instruction asking Claude to keep each research task under 50,000 tokens in total",
-        "d": "Asking Claude each turn how many tokens it has used so far",
-        "e": "Setting `max_tokens` to 50 on every call"
+        "a": "Add up the tokens from each response's usage field, warn the model at 80%, and end the loop in code at 100%",
+        "b": "Put the limit in the system prompt: 'Keep each research task under 50,000 tokens, tool results and thinking included'",
+        "c": "Ask Claude after every turn how many tokens it has used so far, and stop when its answer passes the limit",
+        "d": "Set `max_tokens` to 50 on every call in the loop, so that no single response can become expensive"
       },
       "answer": [
-        "a",
-        "b"
+        "a"
       ],
-      "explanation": "Budgets are enforced from outside the model: measure from the usage field ({a}) and act on the measurement with a soft warning and a hard stop ({b}). An instruction ({c}) and the model's own estimate ({d}) are probabilistic and unmeasured. A tiny `max_tokens` ({e}) truncates every response, so turns end at the cap before they finish."
+      "explanation": "Budgets are measured and enforced outside the model: the usage field gives the real count, the warning gives Claude a chance to wrap up, and the check in code always stops the loop ({a}). An instruction ({b}) has no enforcement behind it, and the model's own estimate ({c}) isn't a measurement. A tiny `max_tokens` ({d}) cuts off every response and does nothing about the input tokens that grow with each turn."
     },
     {
       "domain": "d2",
@@ -264,19 +258,17 @@
     },
     {
       "domain": "d2",
-      "stem": "Every developer on a team should get the same internal MCP server in Claude Code, and the server needs an API token. Which TWO choices are correct? (Select TWO)",
+      "stem": "Every developer on a team should get the same internal MCP server in Claude Code, and the server needs an API token. What is the right setup?",
       "options": {
-        "a": "Define the server in the project's `.mcp.json` and commit it to the repository",
-        "b": "Reference the token as `${INTERNAL_API_TOKEN}` in `.mcp.json`, set by each developer in their environment",
-        "c": "Paste the raw token into `.mcp.json`, so that setup is a single step for every developer on the team",
-        "d": "Have each developer add the server with local scope by following a wiki page",
-        "e": "Put the token in `CLAUDE.md` so Claude can pass it to the server"
+        "a": "A committed `.mcp.json` that defines the server and reads `${INTERNAL_API_TOKEN}` from the environment",
+        "b": "A committed `.mcp.json` with the token written into it, so that setup is a single step for every developer on the team",
+        "c": "A wiki page with the command that each developer runs to add the server at local scope with their own token",
+        "d": "The server in a committed `.mcp.json` and the token in `CLAUDE.md`, so that Claude can pass it to the server"
       },
       "answer": [
-        "a",
-        "b"
+        "a"
       ],
-      "explanation": "Project scope ({a}) is the configuration that reaches the whole team through version control, and environment variable expansion ({b}) keeps the secret out of the repository. {c} commits a credential. {d} relies on every developer repeating a manual step, and local scope never propagates. {e} puts a secret into the model's context, where it can leak through outputs or logs."
+      "explanation": "Project scope reaches the whole team through version control, and environment variable expansion keeps the secret out of the repository ({a}). Each developer sets the variable once; without it, Claude Code warns and the server can't authenticate. {b} commits a credential. {c} relies on every developer repeating a manual step, and local scope never propagates. {d} puts a secret into the model's context, where it can leak through outputs or logs."
     },
     {
       "domain": "d2",
@@ -294,31 +286,31 @@
     },
     {
       "domain": "d3",
-      "stem": "Your team wants every file Claude edits to be formatted with Prettier immediately after each edit, for everyone working in the repository. Which configuration does that?",
+      "stem": "Your team has three requirements for everyone who uses Claude Code in the repository: prefer small functions, never read the `secrets/` folder, and format every file right after Claude edits it. Where does each one belong?",
       "options": {
-        "a": "A `PostToolUse` hook matching `Edit|Write` in the committed `.claude/settings.json`, running Prettier",
-        "b": "A `PreToolUse` hook on `Edit` in the committed `.claude/settings.json` that runs Prettier on the file",
-        "c": "A `CLAUDE.md` line, 'Run Prettier after every edit', committed so the whole team gets it",
-        "d": "A `PostToolUse` hook in each developer's own `~/.claude/settings.json` that runs Prettier"
+        "a": "The preference in `CLAUDE.md`, the ban as a deny rule in project settings, the formatting in a `PostToolUse` hook",
+        "b": "All three in the committed `CLAUDE.md`, marked IMPORTANT, so that Claude reads them at the start of every session",
+        "c": "The preference in a `PreToolUse` hook, the ban in `CLAUDE.md`, and the formatting as an allow rule in project settings",
+        "d": "All three as `PreToolUse` hooks in each developer's own `~/.claude/settings.json`, so that nothing is left to Claude"
       },
       "answer": [
         "a"
       ],
-      "explanation": "Formatting has to run after the file changes, which is `PostToolUse`, and the committed project settings file shares the hook with the whole team, so {a} covers both requirements. {b} runs before the edit exists. {c} is guidance Claude may skip, while a hook runs every time. {d} works only for developers who set it up themselves."
+      "explanation": "Match the mechanism to the requirement: a preference is guidance, a prohibition is a deny rule that Claude Code enforces, and something that must happen after every edit is a `PostToolUse` hook ({a}). Capital letters ({b}) leave the ban and the formatting to the model's judgment. {c} puts the ban, the one rule that must never fail, in the only place that isn't enforced, and an allow rule approves actions without running any. {d} lives on single machines, and a `PreToolUse` hook fires before there is an edit to format."
     },
     {
       "domain": "d3",
-      "stem": "A team requires that Claude never ends its work while the test suite is failing. Which hook enforces this?",
+      "stem": "A nightly `claude -p` job repairs flaky tests. When a test can't be repaired, the run keeps trying until the pipeline's 6-hour timeout kills it, and last week one run cost $180. Which change makes Claude Code end such a run itself?",
       "options": {
-        "a": "A `Stop` hook that runs the tests and, when any fail, exits with code 2 and prints them to stderr",
-        "b": "A `SessionEnd` hook that runs the test suite and prints any failures to stderr as the session is closing",
-        "c": "A `UserPromptSubmit` hook that runs the tests before each prompt reaches Claude",
-        "d": "A `PostToolUse` hook that runs the whole test suite after every file that Claude reads"
+        "a": "Add `--max-turns` and `--max-budget-usd` to the command, and have the job report which limit it reached",
+        "b": "Shorten the pipeline's timeout from six hours to one, so that each run has less time to spend money",
+        "c": "Use `--append-system-prompt` to tell Claude to give up after five attempts and to keep an eye on its spending",
+        "d": "Switch the job to `--output-format json`, so that a script can read the cost from the result after each run"
       },
       "answer": [
         "a"
       ],
-      "explanation": "Exit code 2 from a `Stop` hook prevents Claude from stopping and feeds the stderr text back, so Claude keeps working on the failures ({a}). `SessionEnd` ({b}) fires as the session closes and can't block anything. {c} tests before the work happens. {d} runs constantly at the wrong moment and can't stop Claude from finishing."
+      "explanation": "The two flags cap the agentic turns and the spend of a print-mode run. Neither has a default, so without them nothing inside Claude Code ends the loop, and the result says which limit was reached, so the test can go to a person ({a}). A shorter timeout ({b}) still kills the run from outside, without a usable result. An instruction ({c}) is a request the model may not follow. Reading the cost afterwards ({d}) reports the bill without limiting it."
     },
     {
       "domain": "d3",
@@ -364,19 +356,17 @@
     },
     {
       "domain": "d3",
-      "stem": "In a monorepo, files under `services/payments/` follow strict rules (all amounts in integer cents, no floats). The rules confuse Claude when it works on the frontend. Which TWO placements load these rules only when Claude works in the payments code? (Select TWO)",
+      "stem": "A monorepo has `*.test.tsx` files in 60 component folders. The team wants its testing conventions in context whenever Claude works on a test file, and left out the rest of the time. What should it use?",
       "options": {
-        "a": "A file in `.claude/rules/` with `paths: [\"services/payments/**\"]` in its frontmatter",
-        "b": "A `CLAUDE.md` file inside `services/payments/`",
-        "c": "A section titled 'Payments only' in the root `CLAUDE.md`",
-        "d": "Each developer's `~/.claude/CLAUDE.md`",
-        "e": "The project's `.mcp.json`"
+        "a": "A file in `.claude/rules/` with `paths: [\"**/*.test.tsx\"]` in its frontmatter",
+        "b": "A `CLAUDE.md` file with the testing conventions in each of the 60 component folders",
+        "c": "A section with the title 'For test files only' near the top of the root `CLAUDE.md`",
+        "d": "A skill with the testing conventions, which developers call before they edit a test"
       },
       "answer": [
-        "a",
-        "b"
+        "a"
       ],
-      "explanation": "A path-scoped rule ({a}) loads when Claude reads or edits a matching file, and a subdirectory `CLAUDE.md` ({b}) loads on demand when Claude works with files in that directory. The root `CLAUDE.md` ({c}) loads in every session, frontend work included. {d} is personal and reaches nobody else. {e} configures MCP servers and holds no instructions."
+      "explanation": "A glob rule follows the file type wherever the files sit, and it loads only when Claude works with a matching file ({a}). Sixty copies ({b}) drift apart, and each one loads for every file in its folder, tests or not. The root `CLAUDE.md` ({c}) loads in every session, whatever the section is called. A skill that somebody has to call ({d}) depends on people remembering it."
     },
     {
       "domain": "d4",
@@ -408,19 +398,17 @@
     },
     {
       "domain": "d4",
-      "stem": "Your team plans to use structured outputs (a JSON schema in `output_config.format`) for invoice extraction. Which TWO statements about this feature are true? (Select TWO)",
+      "stem": "An invoice pipeline uses structured outputs, with a JSON schema in `output_config.format`, so its responses parse cleanly. A teammate wants to delete the remaining checks before the data goes to accounting. Which check does the pipeline still need?",
       "options": {
-        "a": "Constrained decoding makes the response valid JSON that matches the schema's structure and types",
-        "b": "A refusal or a `max_tokens` cutoff can still produce output that doesn't match the schema, so check `stop_reason`",
-        "c": "It also guarantees that every extracted value is correct for the source document it came from",
-        "d": "It removes the need to validate business rules in your own code, such as totals matching the line items",
-        "e": "It works only when `tool_choice` forces a specific tool"
+        "a": "One that confirms `stop_reason` is `end_turn` and that the line items add up to the stated total",
+        "b": "One that repairs missing commas and brackets, because the schema doesn't guarantee valid JSON syntax",
+        "c": "One that asks Claude whether its answer followed the schema, and retries whenever Claude says no",
+        "d": "None, because a response that matches the schema is also correct for the document it came from"
       },
       "answer": [
-        "a",
-        "b"
+        "a"
       ],
-      "explanation": "Structured outputs guarantee format: valid, schema-compliant JSON ({a}), with the documented exceptions of refusals and truncation ({b}). Format says nothing about whether the values are right, so semantic checks such as totals and dates stay in your pipeline, which rules out {c} and {d}. {e} confuses the feature with forced tool use; structured outputs are requested through `output_config.format`."
+      "explanation": "Structured outputs guarantee the format of a completed response. A refusal or a `max_tokens` cutoff can still break the schema, so the stop reason comes first, and only your own code can tell whether the numbers are right ({a}). Syntax repair ({b}) solves a problem that constrained decoding already removed. Asking the model to grade its own compliance ({c}) adds a probabilistic step where a check in code is available. {d} confuses a valid format with correct values."
     },
     {
       "domain": "d4",
@@ -466,19 +454,17 @@
     },
     {
       "domain": "d5",
-      "stem": "A knowledge-base Q&A agent receives 40 retrieved passages per question. The passage with the answer usually lands near the middle, and answers often miss it. Which TWO changes address this? (Select TWO)",
+      "stem": "To control cost, a support chat sends only the last 15 turns with each request. In long conversations the agent asks again for the order number and quotes the wrong refund amount, although the customer gave both at the start. What is the best fix?",
       "options": {
-        "a": "Re-rank the passages and pass only the most relevant few",
-        "b": "Put the passages first and the question and instructions at the end",
-        "c": "Switch to a model with a larger context window for the passages",
-        "d": "Retrieve 80 passages instead of 40, so the answer is never left out",
-        "e": "Raise the effort level so the model reads each passage more carefully"
+        "a": "Keep order numbers, amounts and dates in a case-facts block that goes into every request with the window",
+        "b": "Widen the window from 15 turns to 30, so that the details stay visible for longer in most conversations",
+        "c": "Summarize the older turns in one short sentence, so that the agent knows what the customer wrote about",
+        "d": "Tell the agent in the system prompt to remember every order number and amount that the customer mentions"
       },
       "answer": [
-        "a",
-        "b"
+        "a"
       ],
-      "explanation": "Attention is weakest in the middle of long contexts, so the fixes shrink the middle and move what matters to the edges: fewer, better passages ({a}), and long material first with the question last, which Anthropic's long-context guidance recommends ({b}). A bigger window ({c}) and more passages ({d}) make the middle longer. More effort ({e}) changes how much the model reasons and does nothing about where the answer sits."
+      "explanation": "A sliding window drops whatever leaves it, so exact facts need a place outside the window: extract them into a structured block and send it every time ({a}). A wider window ({b}) moves the moment the facts disappear and raises the cost of every request. A one-sentence summary ({c}) is where exact values get blurred. The model can't remember what isn't in the request ({d}), because the API is stateless."
     },
     {
       "domain": "d5",

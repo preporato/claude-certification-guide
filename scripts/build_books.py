@@ -22,7 +22,7 @@ ROOT = build.ROOT
 REPO = build.REPO
 PANDOC = os.environ.get("PANDOC", "pandoc")
 CHROME = os.environ.get("CHROME", "chromium")
-EDITION = "November 2026 edition"
+EDITION = "December 2026 edition"
 OUT = ROOT / "downloads"
 HERE = Path(__file__).resolve().parent
 
@@ -52,11 +52,13 @@ def appendix(bank, questions):
     domains = {d["id"]: d["name"] for d in bank["domains"]}
     scenarios = {s["id"]: s for s in bank.get("scenarios", [])}
     md = build.md
+    multi = any(len(q["answer"]) > 1 for q in questions)
+    answers_note = "Questions that ask for more than one answer say how many." if multi else "Each question has one correct answer."
     lines = [
         "# Practice questions",
         "",
         f"{len(questions)} questions for {bank['code']}, written for this guide in the exam's style and spread across its domains by the official weights. "
-        "Questions that ask for more than one answer say how many. The answers and explanations follow in the next section.",
+        f"{answers_note} The answers and explanations follow in the next section.",
         "",
         f"For timed, full-length practice with a score for every domain, see [the {bank['code']} page on Preporato]({bank['cert_page']}).",
         "",
@@ -102,7 +104,7 @@ def front_page(bank):
         f'<p>Updates and the guides for the other four exams: <a href="{REPO}">{REPO.replace("https://", "")}</a></p>\n'
         '</div>\n'
         '<p class="legal">MIT license. Maintained by Preporato. Not affiliated with, endorsed by, or sponsored by Anthropic; Claude is a trademark of Anthropic, PBC. '
-        'Exam facts reflect the program in November 2026; the Anthropic Partner Academy is authoritative.</p>\n'
+        'Exam facts reflect the program in December 2026; the Anthropic Partner Academy is authoritative.</p>\n'
         '</section>\n\n'
     )
 

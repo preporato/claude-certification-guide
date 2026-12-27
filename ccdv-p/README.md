@@ -1,6 +1,6 @@
 # CCDV-P: Claude Certified Developer - Professional
 
-The operator's credential, and the newest exam in the program (open since November 17, 2026). CCDV-P validates that an engineer can run Claude applications and agents in production at scale: keep them reliable under load, instrument and monitor them, diagnose failures and lead incident response, gate releases with evaluation, control cost and latency across a fleet, harden tool-using agents against hostile input, and supervise fleets of coding agents.
+The operator's credential, open since November 17, 2026. CCDV-P validates that an engineer can run Claude applications and agents in production at scale: keep them reliable under load, instrument and monitor them, diagnose failures and lead incident response, gate releases with evaluation, control cost and latency across a fleet, harden tool-using agents against hostile input, and supervise fleets of coding agents.
 
 > **[📖 The Complete CCDV-P Study Guide](./guide.md)**: the full preparation guide with 8 chapters (one per exam domain), per-domain exam notes, worked questions, trap answers, and exam-day strategy. This page is the summary; the guide is the study material.
 >
@@ -8,7 +8,7 @@ The operator's credential, and the newest exam in the program (open since Novemb
 >
 > **Download:** [PDF](../downloads/ccdv-p-study-guide.pdf) · [EPUB](../downloads/ccdv-p-study-guide.epub), with the practice questions included
 >
-> **At a glance:** 8 chapters · 12 worked questions · 30 practice questions · ~8,500 words
+> **At a glance:** 8 chapters · 12 worked questions · 30 practice questions · ~9,600 words
 
 ## Quick facts
 
@@ -58,7 +58,7 @@ Both are $175 professional exams that touch integration, evaluation, and safety.
 - One retry path for everything. Rate limits, length stops, refusals, and context-window stops each need their own handling.
 - Trusting a judge, a gate, or an AI reviewer before calibrating it against people.
 - Treating prompt instructions or logging as security controls where a deterministic block is needed.
-- Unattended runs without a permission mode, tool list, or budget: they hang on prompts or run up a bill.
+- Unattended runs without a permission mode, tool list, turn limit, or budget: they stall halfway or run up a bill.
 - Letting the credential lapse: renewal is free before the 12-month mark and a full-price proctored exam after it.
 
 ## Resources

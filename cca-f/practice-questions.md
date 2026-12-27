@@ -1,6 +1,6 @@
 # CCA-F practice questions
 
-30 practice questions for **Claude Certified Architect - Foundations** (CCA-F), written for this repo and spread across the exam's five domains by their official weights. 7 of them ask for more than one answer, as some of the real exam's questions do (each item says how many to pick); those count only when every choice is right.
+30 practice questions for **Claude Certified Architect - Foundations** (CCA-F), written for this repo and spread across the exam's five domains by their official weights. Each question has one correct answer, as on the exam.
 
 The first 8 questions are grouped under two practice scenarios written for this repo, the way the real exam groups its questions; the exam itself presents four of the six scenarios in its official guide, picked at random.
 
@@ -44,18 +44,17 @@ The refund agent needs the order total, the purchase date and the customer's sta
 
 *Context Management & Reliability*
 
-Which TWO events should trigger a handoff to a human agent? (Select TWO)
+The agent is working through its open conversations. Which of these situations requires a handoff to a human agent?
 
-- **A.** Answering the customer's question takes three tool calls
-- **B.** The customer asks to speak to a person
-- **C.** The model reports a confidence score of 0.62 on its eligibility decision
-- **D.** The customer writes in capital letters and says they are furious about a covered \$90 refund
-- **E.** The customer requests a \$400 refund for an order the policy covers
+- **A.** A customer's question needs three tool calls and two policy lookups before it can be answered
+- **B.** A customer asks for a \$400 refund on an order, and the returns policy clearly covers it
+- **C.** The model reports a confidence score of 0.62 on its decision about a covered \$120 refund
+- **D.** A customer writes in capital letters and says they are furious about a covered \$90 refund
 
 <details>
 <summary>Answer</summary>
 
-**B and E.** An explicit request for a human (B) is a standing escalation trigger, and the \$400 refund (E) crosses the \$250 approval threshold, which makes the handoff mandatory under policy. Sentiment alone (D) is no trigger when the request sits inside clear policy; the agent can resolve it while acknowledging the frustration. Self-reported confidence (C) is poorly calibrated and makes an unreliable trigger. Task complexity (A) is the agent's job.
+**B.** The \$400 refund crosses the \$250 approval threshold, so the handoff is mandatory even though the policy covers the return (B). Sentiment alone (D) is no trigger when the request sits inside clear policy; the agent can acknowledge the frustration and resolve it. Self-reported confidence (C) is poorly calibrated and makes an unreliable trigger. Extra lookups (A) are the agent's job. The other standing trigger is an explicit request for a person, which the agent honors at once.
 
 </details>
 
@@ -65,15 +64,15 @@ Which TWO events should trigger a handoff to a human agent? (Select TWO)
 
 The policy agent's knowledge-base search sometimes fails because the search service times out, and sometimes finds nothing because no policy covers the case. Both situations currently return an empty list. How should the tool respond instead?
 
-- **A.** Keep returning an empty list in both cases, and let the agent keep retrying the search until a result finally comes back
-- **B.** A structured error for the timeout (type, retryable: true, what was tried), and a successful empty result for no match
+- **A.** Raise an exception in both cases, so that the coordinator ends the conversation and a person follows up
+- **B.** Keep returning an empty list in both cases, and let the agent keep retrying the search until a result finally comes back
 - **C.** Return the closest-matching policy in both cases, so that the agent always has something it can cite
-- **D.** Raise an exception in both cases, so that the coordinator ends the conversation and a person follows up
+- **D.** A structured error for the timeout (type, retryable: true, what was tried), and a successful empty result for no match
 
 <details>
 <summary>Answer</summary>
 
-**B.** B separates a transient failure from a valid empty result, and the two need different recovery: retry the search, or tell the customer no policy applies. With A, the agent can't tell an outage from a real answer and may report that no policy covers the case during an outage. D ends conversations over a recoverable timeout. C invents relevance, which leads the agent to cite a policy that doesn't apply.
+**D.** D separates a transient failure from a valid empty result, and the two need different recovery: retry the search, or tell the customer no policy applies. With B, the agent can't tell an outage from a real answer and may report that no policy covers the case during an outage. A ends conversations over a recoverable timeout. C invents relevance, which leads the agent to cite a policy that doesn't apply.
 
 </details>
 
@@ -83,15 +82,15 @@ The policy agent's knowledge-base search sometimes fails because the search serv
 
 A customer returns four days later to continue a conversation about a pending refund. Separately, a supervisor wants to test a different resolution on a copy of that conversation without changing what the customer sees. Which pairing fits?
 
-- **A.** Start fresh sessions for both, and paste the last assistant message into each one's system prompt to carry the context
+- **A.** Resume the customer's session to restore the full history, and fork a separate copy for the supervisor
 - **B.** Fork the session for the customer, and resume the original session for the supervisor's experiment
-- **C.** Resume the same session for both, so that the customer and the supervisor see the same history
-- **D.** Resume the customer's session to restore the full history, and fork a separate copy for the supervisor
+- **C.** Start fresh sessions for both, and paste the last assistant message into each one's system prompt to carry the context
+- **D.** Resume the same session for both, so that the customer and the supervisor see the same history
 
 <details>
 <summary>Answer</summary>
 
-**D.** Resuming continues a session with its history intact, which is what the returning customer needs. Forking creates an independent branch from the same history, and changes in the fork never flow back, which is what the supervisor needs. D matches both. B swaps the two. C lets the supervisor's experiment change the customer's conversation. A throws away most of the context and relies on one message to carry it.
+**A.** Resuming continues a session with its history intact, which is what the returning customer needs. Forking creates an independent branch from the same history, and changes in the fork never flow back, which is what the supervisor needs. A matches both. B swaps the two. D lets the supervisor's experiment change the customer's conversation. C throws away most of the context and relies on one message to carry it.
 
 </details>
 
@@ -105,15 +104,15 @@ A customer returns four days later to continue a conversation about a pending re
 
 Which execution pattern fits the scanning stage and the report stage?
 
-- **A.** Fan out the 40 independent scans in parallel, then one merge step builds the report from normalized results
+- **A.** Scan sequentially so each scanner can learn from the previous one's findings, then write the report in parallel sections
 - **B.** Run the scans in parallel, then several report writers in parallel, and concatenate their outputs
-- **C.** Use one agent that scans all 40 repositories in a single context so it can spot cross-repository patterns
-- **D.** Scan sequentially so each scanner can learn from the previous one's findings, then write the report in parallel sections
+- **C.** Fan out the 40 independent scans in parallel, then one merge step builds the report from normalized results
+- **D.** Use one agent that scans all 40 repositories in a single context so it can spot cross-repository patterns
 
 <details>
 <summary>Answer</summary>
 
-**A.** Independent work runs in parallel and dependent work runs in sequence, so the hybrid in A matches the data dependencies: the scans don't need each other, and the report needs all of them. D serializes independent work and slows the audit for no gain. C pushes 40 repositories into one context, which degrades attention and turns one failure into a total failure. B produces a report with no single view of the findings, which is what the merge step exists for.
+**C.** Independent work runs in parallel and dependent work runs in sequence, so the hybrid in C matches the data dependencies: the scans don't need each other, and the report needs all of them. A serializes independent work and slows the audit for no gain. D pushes 40 repositories into one context, which degrades attention and turns one failure into a total failure. B produces a report with no single view of the findings, which is what the merge step exists for.
 
 </details>
 
@@ -121,18 +120,17 @@ Which execution pattern fits the scanning stage and the report stage?
 
 *Context Management & Reliability*
 
-Last night the audit crashed at repository 27. The rerun started again from repository 1 and opened duplicate tickets for findings already reported. Which TWO changes fix this? (Select TWO)
+Last night the audit crashed at repository 27. The rerun started again from repository 1 and opened duplicate tickets for findings already reported. Which change fixes both problems?
 
-- **A.** Checkpoint progress to a manifest (repositories done, pending, results so far) and resume from it after a crash
-- **B.** Give the scanners larger context windows, so that they remember everything that happened in the previous night's run
-- **C.** Run the audit weekly instead of nightly
-- **D.** Make ticket creation idempotent, keyed by repository and finding id, so a replay can't create duplicates
-- **E.** Ask the coordinator at startup which repositories it had already finished before the crash last night
+- **A.** Resume from a manifest of finished repositories, and key each ticket by repository and finding id
+- **B.** Rerun all 40 repositories after a crash, and have someone close the duplicate tickets in the morning
+- **C.** Ask the coordinator at startup which repositories it had already finished before last night's crash
+- **D.** Give the coordinator a larger context window, so that it still knows which repositories it finished
 
 <details>
 <summary>Answer</summary>
 
-**A and D.** A manifest (A) lets the restarted coordinator continue from repository 27, and idempotent side effects (D) make any replayed step harmless; together they turn a crash into a delay. Context windows (B) don't survive a process crash, and the coordinator has no memory of the previous run to ask about (E), because the API is stateless. Running less often (C) leaves the failure in place.
+**A.** A manifest lets the restarted coordinator continue from repository 27, and a key per finding makes ticket creation safe to repeat, so a replayed step can't open a duplicate (A). A context window (D) doesn't survive a process crash, whatever its size. The coordinator has no memory of the previous run to ask about (C), because the API is stateless. Cleaning up by hand (B) accepts both problems and pays for the scans twice.
 
 </details>
 
@@ -142,15 +140,15 @@ Last night the audit crashed at repository 27. The rerun started again from repo
 
 An engineer proposes giving every scanner the full tool set, including `Write`, `Bash` and the ticketing tool, 'in case they need it.' What is the best response?
 
-- **A.** Replace the scanner tools with Bash alone, since Bash can do everything the other tools do
+- **A.** Accept the proposal, because more tools make the scanners more capable of handling unusual repositories
 - **B.** Give the scanners every tool, and add a system-prompt rule that forbids them from writing anything
-- **C.** Keep each scanner on the read-only tools its job needs, and let only the coordinator open tickets
-- **D.** Accept the proposal, because more tools make the scanners more capable of handling unusual repositories
+- **C.** Replace the scanner tools with Bash alone, since Bash can do everything the other tools do
+- **D.** Keep each scanner on the read-only tools its job needs, and let only the coordinator open tickets
 
 <details>
 <summary>Answer</summary>
 
-**C.** Least privilege scopes each agent to what its responsibility requires. C also keeps tool selection accurate and stops a misbehaving scanner from changing code or opening tickets. D widens the blast radius and adds selection noise for capabilities nobody uses. B relies on a probabilistic instruction to restrain a capability that should never be there. A hands the scanners the broadest tool of all.
+**D.** Least privilege scopes each agent to what its responsibility requires. D also keeps tool selection accurate and stops a misbehaving scanner from changing code or opening tickets. A widens the blast radius and adds selection noise for capabilities nobody uses. B relies on a probabilistic instruction to restrain a capability that should never be there. C hands the scanners the broadest tool of all.
 
 </details>
 
@@ -160,15 +158,15 @@ An engineer proposes giving every scanner the full tool set, including `Write`, 
 
 The morning report said 'No critical issues found across all repositories.' The team later learns that six scanners hit their token budgets and skipped their largest files. What should the report format have required?
 
-- **A.** Nothing in the report; the scanners needed a more capable model to finish within their budgets
-- **B.** A longer narrative summary from each scanner, describing in detail what it looked at and what it concluded
-- **C.** A confidence score from each scanner, shown next to its findings in the merged report
-- **D.** A coverage annotation from every scanner (files reviewed, files skipped and why) carried into the report
+- **A.** A confidence score from each scanner, shown next to its findings in the merged report
+- **B.** A coverage annotation from every scanner (files reviewed, files skipped and why) carried into the report
+- **C.** Nothing in the report; the scanners needed a more capable model to finish within their budgets
+- **D.** A longer narrative summary from each scanner, describing in detail what it looked at and what it concluded
 
 <details>
 <summary>Answer</summary>
 
-**D.** Without explicit coverage, 'no issues found' can't be told apart from 'no issues found in the part that ran.' D makes the gap visible so the skipped files can be queued for a focused pass. Self-reported confidence (C) is poorly calibrated and says nothing about what was skipped. A longer summary (B) adds words without the counts. A stronger model (A) can still hit a budget, and the report would still hide it.
+**B.** Without explicit coverage, 'no issues found' can't be told apart from 'no issues found in the part that ran.' B makes the gap visible so the skipped files can be queued for a focused pass. Self-reported confidence (A) is poorly calibrated and says nothing about what was skipped. A longer summary (D) adds words without the counts. A stronger model (C) can still hit a budget, and the report would still hide it.
 
 </details>
 
@@ -193,15 +191,15 @@ if response.stop_reason == "tool_use":
     }]})
 ```
 
-- **A.** The loop should set `tool_choice` to `any` after the first call, so the model keeps using tools
+- **A.** `tool_result` blocks belong in the system prompt, where the model reads them before it reads any of the messages
 - **B.** The assistant turn with the `tool_use` block is never appended, so the `tool_result` has no matching call
-- **C.** `tool_result` blocks belong in the system prompt, where the model reads them before it reads any of the messages
+- **C.** The loop should set `tool_choice` to `any` after the first call, so the model keeps using tools
 - **D.** `max_tokens` is too low for a tool loop, so the second request runs out of room for its result
 
 <details>
 <summary>Answer</summary>
 
-**B.** The API is stateless, so each request must carry the whole exchange: the assistant message with the `tool_use` block comes first, then the user message with the matching `tool_result` (B). Without it, the `tool_use_id` points at nothing. C misplaces tool results, which go in a user turn. D and A change settings that have nothing to do with a malformed history.
+**B.** The API is stateless, so each request must carry the whole exchange: the assistant message with the `tool_use` block comes first, then the user message with the matching `tool_result` (B). Without it, the `tool_use_id` points at nothing. A misplaces tool results, which go in a user turn. D and C change settings that have nothing to do with a malformed history.
 
 </details>
 
@@ -211,15 +209,15 @@ if response.stop_reason == "tool_use":
 
 Your research agent uses the server-side web search tool. Some responses come back with `stop_reason` `pause_turn`, and the loop treats them as finished, returning half-done research. What is the correct handling?
 
-- **A.** Send a follow-up request with the paused response appended as-is, so Claude continues the server-side work
-- **B.** Raise `max_tokens` and send the original request again, so the search finishes in one response
-- **C.** Treat `pause_turn` the same as `end_turn`, since the paused response already contains the search results it found
-- **D.** Run the web search locally and return a `tool_result` for it, so the loop can move to the next step
+- **A.** Run the web search locally and return a `tool_result` for it, so the loop can move to the next step
+- **B.** Treat `pause_turn` the same as `end_turn`, since the paused response already contains the search results it found
+- **C.** Raise `max_tokens` and send the original request again, so the search finishes in one response
+- **D.** Send a follow-up request with the paused response appended as-is, so Claude continues the server-side work
 
 <details>
 <summary>Answer</summary>
 
-**A.** `pause_turn` means a server-side tool loop reached its iteration limit mid-task. The documented handling is A: return the response as the latest assistant turn, and Claude picks up where it stopped. C is the bug in the question. D treats a server tool like a client tool; there is no `tool_use` for your code to answer. B restarts the work and pays for it twice.
+**D.** `pause_turn` means a server-side tool loop reached its iteration limit mid-task. The documented handling is D: return the response as the latest assistant turn, and Claude picks up where it stopped. B is the bug in the question. A treats a server tool like a client tool; there is no `tool_use` for your code to answer. C restarts the work and pays for it twice.
 
 </details>
 
@@ -230,14 +228,14 @@ Your research agent uses the server-side web search tool. Some responses come ba
 A team answers one-line FAQ questions from a two-page policy with a six-subagent pipeline: retriever, reader, drafter, tone checker, fact checker and formatter. Answers take 25 seconds and cost far more than expected. What is the best change?
 
 - **A.** Collapse it to one model call with the policy in context, plus a light validation step if needed
-- **B.** Move every subagent to the most capable model, to cut the retries that slow the pipeline down
+- **B.** Cache each subagent's output, so that repeated questions skip the whole pipeline
 - **C.** Run the six subagents in parallel under a coordinator, so that the steps no longer wait on each other
-- **D.** Cache each subagent's output, so that repeated questions skip the whole pipeline
+- **D.** Move every subagent to the most capable model, to cut the retries that slow the pipeline down
 
 <details>
 <summary>Answer</summary>
 
-**A.** This is over-decomposition: the task is small, single-domain and fits in one context, so the subagents add orchestration cost without any isolation benefit, and A removes the overhead. Parallelizing (C) doesn't fit a chain where each step needs the previous step's output. B raises the cost of a design that shouldn't exist. D helps only with repeated identical questions and leaves the latency of the chain in place.
+**A.** This is over-decomposition: the task is small, single-domain and fits in one context, so the subagents add orchestration cost without any isolation benefit, and A removes the overhead. Parallelizing (C) doesn't fit a chain where each step needs the previous step's output. D raises the cost of a design that shouldn't exist. B helps only with repeated identical questions and leaves the latency of the chain in place.
 
 </details>
 
@@ -247,15 +245,15 @@ A team answers one-line FAQ questions from a two-page policy with a six-subagent
 
 A payments service's error rate spiked. The cause could be in code, configuration, infrastructure or a third-party API, and what to check next depends on what each check finds. How should the coordinator decompose the investigation?
 
-- **A.** One prompt asking Claude for the root cause, with the error-rate graph attached
+- **A.** Run every conceivable check in parallel, with no coordinator, so that nothing is missed
 - **B.** A fixed pipeline that runs the four checks in a set order, from the code through to the third-party API at the end
 - **C.** Dynamic decomposition: plan next steps from each finding, with a token budget and iteration cap in code
-- **D.** Run every conceivable check in parallel, with no coordinator, so that nothing is missed
+- **D.** One prompt asking Claude for the root cause, with the error-rate graph attached
 
 <details>
 <summary>Answer</summary>
 
-**C.** Open-ended investigations, where the next step depends on what you just learned, call for dynamic decomposition. Because that pattern costs more and can wander, C pairs it with limits enforced outside the model. A fixed pipeline (B) suits workflows that are known in advance. D wastes effort and leaves nobody to connect the findings. A asks for an answer without giving the model any way to gather evidence.
+**C.** Open-ended investigations, where the next step depends on what you just learned, call for dynamic decomposition. Because that pattern costs more and can wander, C pairs it with limits enforced outside the model. A fixed pipeline (B) suits workflows that are known in advance. A wastes effort and leaves nobody to connect the findings. D asks for an answer without giving the model any way to gather evidence.
 
 </details>
 
@@ -263,18 +261,17 @@ A payments service's error rate spiked. The cause could be in code, configuratio
 
 *Agentic Architecture & Orchestration*
 
-Long research tasks sometimes use ten times the expected tokens. Which TWO belong in a reliable token-budget design? (Select TWO)
+Long research tasks sometimes use ten times the expected tokens, and nobody notices until the invoice arrives. Which design keeps each task within its budget?
 
-- **A.** Setting `max_tokens` to 50 on every call
-- **B.** Asking Claude each turn how many tokens it has used so far
-- **C.** A system-prompt instruction asking Claude to keep each research task under 50,000 tokens in total
-- **D.** Track cumulative input and output tokens from each response's usage field inside the loop
-- **E.** Stop the loop in code when the budget is reached, with a wrap-up instruction at about 80% of it
+- **A.** Set `max_tokens` to 50 on every call in the loop, so that no single response can become expensive
+- **B.** Add up the tokens from each response's usage field, warn the model at 80%, and end the loop in code at 100%
+- **C.** Put the limit in the system prompt: 'Keep each research task under 50,000 tokens, tool results and thinking included'
+- **D.** Ask Claude after every turn how many tokens it has used so far, and stop when its answer passes the limit
 
 <details>
 <summary>Answer</summary>
 
-**D and E.** Budgets are enforced from outside the model: measure from the usage field (D) and act on the measurement with a soft warning and a hard stop (E). An instruction (C) and the model's own estimate (B) are probabilistic and unmeasured. A tiny `max_tokens` (A) truncates every response, so turns end at the cap before they finish.
+**B.** Budgets are measured and enforced outside the model: the usage field gives the real count, the warning gives Claude a chance to wrap up, and the check in code always stops the loop (B). An instruction (C) has no enforcement behind it, and the model's own estimate (D) isn't a measurement. A tiny `max_tokens` (A) cuts off every response and does nothing about the input tokens that grow with each turn.
 
 </details>
 
@@ -284,15 +281,15 @@ Long research tasks sometimes use ten times the expected tokens. Which TWO belon
 
 A team's MCP server should (1) let Claude create Jira tickets, (2) expose the team's API schema files so a user can attach them as context, and (3) provide a reusable 'triage this incident' template with the team's severity rubric. Which MCP primitives fit, in that order?
 
-- **A.** Tool, tool, tool
-- **B.** Resource, tool, prompt
-- **C.** Prompt, resource, tool
-- **D.** Tool, resource, prompt
+- **A.** Resource, tool, prompt
+- **B.** Prompt, resource, tool
+- **C.** Tool, resource, prompt
+- **D.** Tool, tool, tool
 
 <details>
 <summary>Answer</summary>
 
-**D.** Creating a ticket is an action, so it's a tool. Schema files are read-only data for the client to browse and attach, so they're a resource. The packaged triage template is a prompt. D matches action, data and know-how in that order. A turns data and a template into callable functions. B and C put the action in the wrong primitive.
+**C.** Creating a ticket is an action, so it's a tool. Schema files are read-only data for the client to browse and attach, so they're a resource. The packaged triage template is a prompt. C matches action, data and know-how in that order. D turns data and a template into callable functions. A and B put the action in the wrong primitive.
 
 </details>
 
@@ -300,18 +297,17 @@ A team's MCP server should (1) let Claude create Jira tickets, (2) expose the te
 
 *Tool Design & MCP Integration*
 
-Every developer on a team should get the same internal MCP server in Claude Code, and the server needs an API token. Which TWO choices are correct? (Select TWO)
+Every developer on a team should get the same internal MCP server in Claude Code, and the server needs an API token. What is the right setup?
 
-- **A.** Put the token in `CLAUDE.md` so Claude can pass it to the server
-- **B.** Paste the raw token into `.mcp.json`, so that setup is a single step for every developer on the team
-- **C.** Define the server in the project's `.mcp.json` and commit it to the repository
-- **D.** Reference the token as `${INTERNAL_API_TOKEN}` in `.mcp.json`, set by each developer in their environment
-- **E.** Have each developer add the server with local scope by following a wiki page
+- **A.** A committed `.mcp.json` that defines the server and reads `${INTERNAL_API_TOKEN}` from the environment
+- **B.** A wiki page with the command that each developer runs to add the server at local scope with their own token
+- **C.** A committed `.mcp.json` with the token written into it, so that setup is a single step for every developer on the team
+- **D.** The server in a committed `.mcp.json` and the token in `CLAUDE.md`, so that Claude can pass it to the server
 
 <details>
 <summary>Answer</summary>
 
-**C and D.** Project scope (C) is the configuration that reaches the whole team through version control, and environment variable expansion (D) keeps the secret out of the repository. B commits a credential. E relies on every developer repeating a manual step, and local scope never propagates. A puts a secret into the model's context, where it can leak through outputs or logs.
+**A.** Project scope reaches the whole team through version control, and environment variable expansion keeps the secret out of the repository (A). Each developer sets the variable once; without it, Claude Code warns and the server can't authenticate. C commits a credential. B relies on every developer repeating a manual step, and local scope never propagates. D puts a secret into the model's context, where it can leak through outputs or logs.
 
 </details>
 
@@ -321,15 +317,15 @@ Every developer on a team should get the same internal MCP server in Claude Code
 
 When users ask to change their email address, Claude often calls `get_customer` instead of `update_customer`, then tells the user the change is done. Both tools exist. What is the first fix?
 
-- **A.** Add a system-prompt line telling Claude to use `update_customer` whenever a user asks for an update
-- **B.** Rewrite both descriptions: what each does, when to use it, when to use the other, with `get_customer` read-only
-- **C.** Rename `get_customer` to `fetch_customer`, so that its name no longer sounds like it could change a customer record
-- **D.** Remove `get_customer` from the agent, so that `update_customer` is the only customer tool left
+- **A.** Rename `get_customer` to `fetch_customer`, so that its name no longer sounds like it could change a customer record
+- **B.** Add a system-prompt line telling Claude to use `update_customer` whenever a user asks for an update
+- **C.** Remove `get_customer` from the agent, so that `update_customer` is the only customer tool left
+- **D.** Rewrite both descriptions: what each does, when to use it, when to use the other, with `get_customer` read-only
 
 <details>
 <summary>Answer</summary>
 
-**B.** Claude selects tools mainly from their descriptions, so overlapping or vague descriptions are the first thing to fix (B), and the boundary statements ('to change a record, use `update_customer`') are what resolve this confusion. A rename (C) changes little while the descriptions stay vague. A system-prompt patch (A) is weaker than fixing the routing signal itself. Removing the read tool (D) breaks every legitimate lookup.
+**D.** Claude selects tools mainly from their descriptions, so overlapping or vague descriptions are the first thing to fix (D), and the boundary statements ('to change a record, use `update_customer`') are what resolve this confusion. A rename (A) changes little while the descriptions stay vague. A system-prompt patch (B) is weaker than fixing the routing signal itself. Removing the read tool (C) breaks every legitimate lookup.
 
 </details>
 
@@ -337,17 +333,17 @@ When users ask to change their email address, Claude often calls `get_customer` 
 
 *Claude Code Configuration & Workflows*
 
-Your team wants every file Claude edits to be formatted with Prettier immediately after each edit, for everyone working in the repository. Which configuration does that?
+Your team has three requirements for everyone who uses Claude Code in the repository: prefer small functions, never read the `secrets/` folder, and format every file right after Claude edits it. Where does each one belong?
 
-- **A.** A `PostToolUse` hook in each developer's own `~/.claude/settings.json` that runs Prettier
-- **B.** A `CLAUDE.md` line, 'Run Prettier after every edit', committed so the whole team gets it
-- **C.** A `PostToolUse` hook matching `Edit|Write` in the committed `.claude/settings.json`, running Prettier
-- **D.** A `PreToolUse` hook on `Edit` in the committed `.claude/settings.json` that runs Prettier on the file
+- **A.** The preference in a `PreToolUse` hook, the ban in `CLAUDE.md`, and the formatting as an allow rule in project settings
+- **B.** All three as `PreToolUse` hooks in each developer's own `~/.claude/settings.json`, so that nothing is left to Claude
+- **C.** All three in the committed `CLAUDE.md`, marked IMPORTANT, so that Claude reads them at the start of every session
+- **D.** The preference in `CLAUDE.md`, the ban as a deny rule in project settings, the formatting in a `PostToolUse` hook
 
 <details>
 <summary>Answer</summary>
 
-**C.** Formatting has to run after the file changes, which is `PostToolUse`, and the committed project settings file shares the hook with the whole team, so C covers both requirements. D runs before the edit exists. B is guidance Claude may skip, while a hook runs every time. A works only for developers who set it up themselves.
+**D.** Match the mechanism to the requirement: a preference is guidance, a prohibition is a deny rule that Claude Code enforces, and something that must happen after every edit is a `PostToolUse` hook (D). Capital letters (C) leave the ban and the formatting to the model's judgment. A puts the ban, the one rule that must never fail, in the only place that isn't enforced, and an allow rule approves actions without running any. B lives on single machines, and a `PreToolUse` hook fires before there is an edit to format.
 
 </details>
 
@@ -355,17 +351,17 @@ Your team wants every file Claude edits to be formatted with Prettier immediatel
 
 *Claude Code Configuration & Workflows*
 
-A team requires that Claude never ends its work while the test suite is failing. Which hook enforces this?
+A nightly `claude -p` job repairs flaky tests. When a test can't be repaired, the run keeps trying until the pipeline's 6-hour timeout kills it, and last week one run cost \$180. Which change makes Claude Code end such a run itself?
 
-- **A.** A `SessionEnd` hook that runs the test suite and prints any failures to stderr as the session is closing
-- **B.** A `Stop` hook that runs the tests and, when any fail, exits with code 2 and prints them to stderr
-- **C.** A `PostToolUse` hook that runs the whole test suite after every file that Claude reads
-- **D.** A `UserPromptSubmit` hook that runs the tests before each prompt reaches Claude
+- **A.** Add `--max-turns` and `--max-budget-usd` to the command, and have the job report which limit it reached
+- **B.** Shorten the pipeline's timeout from six hours to one, so that each run has less time to spend money
+- **C.** Use `--append-system-prompt` to tell Claude to give up after five attempts and to keep an eye on its spending
+- **D.** Switch the job to `--output-format json`, so that a script can read the cost from the result after each run
 
 <details>
 <summary>Answer</summary>
 
-**B.** Exit code 2 from a `Stop` hook prevents Claude from stopping and feeds the stderr text back, so Claude keeps working on the failures (B). `SessionEnd` (A) fires as the session closes and can't block anything. D tests before the work happens. C runs constantly at the wrong moment and can't stop Claude from finishing.
+**A.** The two flags cap the agentic turns and the spend of a print-mode run. Neither has a default, so without them nothing inside Claude Code ends the loop, and the result says which limit was reached, so the test can go to a person (A). A shorter timeout (B) still kills the run from outside, without a usable result. An instruction (C) is a request the model may not follow. Reading the cost afterwards (D) reports the bill without limiting it.
 
 </details>
 
@@ -375,15 +371,15 @@ A team requires that Claude never ends its work while the test suite is failing.
 
 A `PostToolUse` hook on `Write` scans each file Claude writes. It finds an API key in a file Claude just wrote and exits with code 2. What happens?
 
-- **A.** The file is already written; Claude receives the hook's stderr message and can act on it
-- **B.** Claude Code shuts down the session, because a secret was written to the repository
-- **C.** Nothing happens, because exit code 2 is ignored for `PostToolUse` hooks on `Write`
-- **D.** The write is cancelled and the file is never created, and Claude receives the hook's message
+- **A.** Nothing happens, because exit code 2 is ignored for `PostToolUse` hooks on `Write`
+- **B.** The write is cancelled and the file is never created, and Claude receives the hook's message
+- **C.** The file is already written; Claude receives the hook's stderr message and can act on it
+- **D.** Claude Code shuts down the session, because a secret was written to the repository
 
 <details>
 <summary>Answer</summary>
 
-**A.** `PostToolUse` fires after the tool has run, so it can't undo the write; exit code 2 shows its stderr to Claude (A). To stop the write itself, the check belongs in a `PreToolUse` hook, where exit code 2 blocks the call, which is the behavior D describes. B and C describe behaviors that don't exist.
+**C.** `PostToolUse` fires after the tool has run, so it can't undo the write; exit code 2 shows its stderr to Claude (C). To stop the write itself, the check belongs in a `PreToolUse` hook, where exit code 2 blocks the call, which is the behavior B describes. D and A describe behaviors that don't exist.
 
 </details>
 
@@ -393,15 +389,15 @@ A `PostToolUse` hook on `Write` scans each file Claude writes. It finds an API k
 
 A developer asks Claude Code to migrate 40 files from a callback-based API client to async/await. The change touches shared types, and there are two reasonable migration strategies. What is the best way to start?
 
-- **A.** One prompt for the whole change, then a careful review of the final diff across all 40 files
-- **B.** Direct execution, file by file, fixing each problem as it appears and running the tests as it goes
-- **C.** A `CLAUDE.md` rule saying 'use async/await', so Claude converts each file it touches
-- **D.** Plan Mode: Claude explores the codebase and proposes a migration plan to review before any change
+- **A.** A `CLAUDE.md` rule saying 'use async/await', so Claude converts each file it touches
+- **B.** Plan Mode: Claude explores the codebase and proposes a migration plan to review before any change
+- **C.** One prompt for the whole change, then a careful review of the final diff across all 40 files
+- **D.** Direct execution, file by file, fixing each problem as it appears and running the tests as it goes
 
 <details>
 <summary>Answer</summary>
 
-**D.** Multi-file, cross-cutting changes with more than one valid approach are Plan Mode's case (D): the strategy gets agreed before 40 files move. B and A commit to an approach before anyone has compared the options, and a wrong choice is expensive to unwind. C states a preference without planning the migration.
+**B.** Multi-file, cross-cutting changes with more than one valid approach are Plan Mode's case (B): the strategy gets agreed before 40 files move. D and C commit to an approach before anyone has compared the options, and a wrong choice is expensive to unwind. A states a preference without planning the migration.
 
 </details>
 
@@ -411,15 +407,15 @@ A developer asks Claude Code to migrate 40 files from a callback-based API clien
 
 A team's dependency-audit skill prints thousands of lines of output, and teammates complain it floods the main conversation. Which frontmatter change fixes this?
 
-- **A.** `context: fork`, so the skill runs in an isolated subagent and returns its result
+- **A.** `allowed-tools: Read`, so the skill can only read files while it runs
 - **B.** `disable-model-invocation: true`, so the skill only runs when someone calls it
-- **C.** `allowed-tools: Read`, so the skill can only read files while it runs
+- **C.** `context: fork`, so the skill runs in an isolated subagent and returns its result
 - **D.** `model: haiku`, so the skill's work is done by a faster, cheaper model
 
 <details>
 <summary>Answer</summary>
 
-**A.** `context: fork` (A) runs the skill in its own subagent context, so the verbose work stays out of the main conversation. B only stops Claude from invoking the skill automatically; the output still floods the conversation whenever someone runs it. C changes which tools are pre-approved and D changes the model, and neither moves the output.
+**C.** `context: fork` (C) runs the skill in its own subagent context, so the verbose work stays out of the main conversation. B only stops Claude from invoking the skill automatically; the output still floods the conversation whenever someone runs it. A changes which tools are pre-approved and D changes the model, and neither moves the output.
 
 </details>
 
@@ -427,18 +423,17 @@ A team's dependency-audit skill prints thousands of lines of output, and teammat
 
 *Claude Code Configuration & Workflows*
 
-In a monorepo, files under `services/payments/` follow strict rules (all amounts in integer cents, no floats). The rules confuse Claude when it works on the frontend. Which TWO placements load these rules only when Claude works in the payments code? (Select TWO)
+A monorepo has `*.test.tsx` files in 60 component folders. The team wants its testing conventions in context whenever Claude works on a test file, and left out the rest of the time. What should it use?
 
-- **A.** A section titled 'Payments only' in the root `CLAUDE.md`
-- **B.** A `CLAUDE.md` file inside `services/payments/`
-- **C.** A file in `.claude/rules/` with `paths: ["services/payments/**"]` in its frontmatter
-- **D.** Each developer's `~/.claude/CLAUDE.md`
-- **E.** The project's `.mcp.json`
+- **A.** A section with the title 'For test files only' near the top of the root `CLAUDE.md`
+- **B.** A file in `.claude/rules/` with `paths: ["**/*.test.tsx"]` in its frontmatter
+- **C.** A `CLAUDE.md` file with the testing conventions in each of the 60 component folders
+- **D.** A skill with the testing conventions, which developers call before they edit a test
 
 <details>
 <summary>Answer</summary>
 
-**B and C.** A path-scoped rule (C) loads when Claude reads or edits a matching file, and a subdirectory `CLAUDE.md` (B) loads on demand when Claude works with files in that directory. The root `CLAUDE.md` (A) loads in every session, frontend work included. D is personal and reaches nobody else. E configures MCP servers and holds no instructions.
+**B.** A glob rule follows the file type wherever the files sit, and it loads only when Claude works with a matching file (B). Sixty copies (C) drift apart, and each one loads for every file in its folder, tests or not. The root `CLAUDE.md` (A) loads in every session, whatever the section is called. A skill that somebody has to call (D) depends on people remembering it.
 
 </details>
 
@@ -448,15 +443,15 @@ In a monorepo, files under `services/payments/` follow strict rules (all amounts
 
 A code-review prompt says 'Be thorough but avoid nitpicks.' Reviews flag style issues inconsistently and miss SQL injection. Which rewrite fixes the cause?
 
-- **A.** 'You are a world-class senior security engineer reviewing production code for a large bank.'
-- **B.** 'Be extremely thorough, never miss anything, and comment on every issue you see, however small it seems.'
-- **C.** 'Be conservative with your comments, and only raise issues that a senior reviewer would raise.'
-- **D.** 'Report only SQL injection, XSS, authentication bypass and secrets in code, at high or critical severity; skip formatting and naming.'
+- **A.** 'Report only SQL injection, XSS, authentication bypass and secrets in code, at high or critical severity; skip formatting and naming.'
+- **B.** 'Be conservative with your comments, and only raise issues that a senior reviewer would raise.'
+- **C.** 'You are a world-class senior security engineer reviewing production code for a large bank.'
+- **D.** 'Be extremely thorough, never miss anything, and comment on every issue you see, however small it seems.'
 
 <details>
 <summary>Answer</summary>
 
-**D.** Vague instructions produce inconsistent behavior because the model has to guess the threshold. D names the categories, the severity floor and the exclusions, and anyone reading a review can check whether it followed them. B and C push the same vague guidance in two directions. A role line (A) without criteria leaves the same guesswork.
+**A.** Vague instructions produce inconsistent behavior because the model has to guess the threshold. A names the categories, the severity floor and the exclusions, and anyone reading a review can check whether it followed them. D and B push the same vague guidance in two directions. A role line (C) without criteria leaves the same guesswork.
 
 </details>
 
@@ -466,15 +461,15 @@ A code-review prompt says 'Be thorough but avoid nitpicks.' Reviews flag style i
 
 A classifier should flag support tickets that mention a physical safety risk. In testing it flags every ticket containing the word 'fire', including 'firewall rules reset after update.' What is the best few-shot improvement?
 
-- **A.** An instruction in the prompt: 'Don't be fooled by keywords; read the whole ticket and judge the actual risk first.'
-- **B.** Two to four examples: the firewall ticket labeled not-safety with a reason, a real safety ticket, an ambiguous one
-- **C.** Twenty examples of genuine safety tickets, so the model sees many cases of what to flag
-- **D.** A higher effort level, so the model thinks harder about each ticket before labeling it
+- **A.** Twenty examples of genuine safety tickets, so the model sees many cases of what to flag
+- **B.** A higher effort level, so the model thinks harder about each ticket before labeling it
+- **C.** An instruction in the prompt: 'Don't be fooled by keywords; read the whole ticket and judge the actual risk first.'
+- **D.** Two to four examples: the firewall ticket labeled not-safety with a reason, a real safety ticket, an ambiguous one
 
 <details>
 <summary>Answer</summary>
 
-**B.** Few-shot examples teach reasoning and edge cases best when they include something the model should leave alone, so the tricky negative in B is the example that matters. C piles on positives and teaches nothing about the false positives. A is vague guidance. More effort (D) leaves the misunderstanding in place, because nothing shows the model where the boundary is.
+**D.** Few-shot examples teach reasoning and edge cases best when they include something the model should leave alone, so the tricky negative in D is the example that matters. A piles on positives and teaches nothing about the false positives. C is vague guidance. More effort (B) leaves the misunderstanding in place, because nothing shows the model where the boundary is.
 
 </details>
 
@@ -482,18 +477,17 @@ A classifier should flag support tickets that mention a physical safety risk. In
 
 *Prompt Engineering & Structured Output*
 
-Your team plans to use structured outputs (a JSON schema in `output_config.format`) for invoice extraction. Which TWO statements about this feature are true? (Select TWO)
+An invoice pipeline uses structured outputs, with a JSON schema in `output_config.format`, so its responses parse cleanly. A teammate wants to delete the remaining checks before the data goes to accounting. Which check does the pipeline still need?
 
-- **A.** It also guarantees that every extracted value is correct for the source document it came from
-- **B.** It works only when `tool_choice` forces a specific tool
-- **C.** It removes the need to validate business rules in your own code, such as totals matching the line items
-- **D.** Constrained decoding makes the response valid JSON that matches the schema's structure and types
-- **E.** A refusal or a `max_tokens` cutoff can still produce output that doesn't match the schema, so check `stop_reason`
+- **A.** None, because a response that matches the schema is also correct for the document it came from
+- **B.** One that repairs missing commas and brackets, because the schema doesn't guarantee valid JSON syntax
+- **C.** One that asks Claude whether its answer followed the schema, and retries whenever Claude says no
+- **D.** One that confirms `stop_reason` is `end_turn` and that the line items add up to the stated total
 
 <details>
 <summary>Answer</summary>
 
-**D and E.** Structured outputs guarantee format: valid, schema-compliant JSON (D), with the documented exceptions of refusals and truncation (E). Format says nothing about whether the values are right, so semantic checks such as totals and dates stay in your pipeline, which rules out A and C. B confuses the feature with forced tool use; structured outputs are requested through `output_config.format`.
+**D.** Structured outputs guarantee the format of a completed response. A refusal or a `max_tokens` cutoff can still break the schema, so the stop reason comes first, and only your own code can tell whether the numbers are right (D). Syntax repair (B) solves a problem that constrained decoding already removed. Asking the model to grade its own compliance (C) adds a probabilistic step where a check in code is available. A confuses a valid format with correct values.
 
 </details>
 
@@ -503,15 +497,15 @@ Your team plans to use structured outputs (a JSON schema in `output_config.forma
 
 An extraction fails validation because `invoice_date` came back as 2026-04-31, a date that doesn't exist. What should the retry request contain?
 
-- **A.** The failed output and the words 'try again', so the model knows its first answer was rejected
-- **B.** The original document again with no other changes, since the model gets the date right on most of its other attempts
-- **C.** The original document, the failed output, and the specific error, with an instruction to correct only that field
+- **A.** The original document, the failed output, and the specific error, with an instruction to correct only that field
+- **B.** The failed output and the words 'try again', so the model knows its first answer was rejected
+- **C.** The original document again with no other changes, since the model gets the date right on most of its other attempts
 - **D.** The same request sent to a more capable model, which is less likely to produce an invalid date
 
 <details>
 <summary>Answer</summary>
 
-**C.** A useful retry tells the model exactly what failed ('`invoice_date` 2026-04-31 is not a valid date') and gives it the source to fix it against (C). B repeats the conditions that produced the error. A removes the source the model needs to correct the date. D changes the model without telling it what went wrong.
+**A.** A useful retry tells the model exactly what failed ('`invoice_date` 2026-04-31 is not a valid date') and gives it the source to fix it against (A). C repeats the conditions that produced the error. B removes the source the model needs to correct the date. D changes the model without telling it what went wrong.
 
 </details>
 
@@ -521,15 +515,15 @@ An extraction fails validation because `invoice_date` came back as 2026-04-31, a
 
 A product team wants to move its live chat assistant to the Message Batches API to cut costs in half. What is the right assessment?
 
-- **A.** Reject it, because batch requests can't include a system prompt or the conversation history
-- **B.** Approve it: users get the same quality at half the price, and the savings fund other features
-- **C.** Approve it, provided the app polls for results every second so replies appear without delay
-- **D.** Reject it: batches have no latency guarantee (up to 24 hours), so cut costs with caching or a cheaper tier
+- **A.** Approve it, provided the app polls for results every second so replies appear without delay
+- **B.** Reject it: batches have no latency guarantee (up to 24 hours), so cut costs with caching or a cheaper tier
+- **C.** Approve it: users get the same quality at half the price, and the savings fund other features
+- **D.** Reject it, because batch requests can't include a system prompt or the conversation history
 
 <details>
 <summary>Answer</summary>
 
-**D.** The batch discount comes with asynchronous processing and no latency guarantee, which rules it out for anyone waiting on an answer: most batches finish within an hour, but some take up to 24 (D). B ignores the latency. Polling (C) doesn't speed up processing. A is false: batch requests take the same parameters as regular Messages requests.
+**B.** The batch discount comes with asynchronous processing and no latency guarantee, which rules it out for anyone waiting on an answer: most batches finish within an hour, but some take up to 24 (B). C ignores the latency. Polling (A) doesn't speed up processing. D is false: batch requests take the same parameters as regular Messages requests.
 
 </details>
 
@@ -539,15 +533,15 @@ A product team wants to move its live chat assistant to the Message Batches API 
 
 One prompt asks Claude to extract 30 fields from a contract, normalize every currency, classify the risk clauses and write an executive summary. Results vary from run to run, and errors are hard to trace. What is the best restructuring?
 
-- **A.** A chain of focused prompts (extract, validate, normalize, classify, summarize), each with its own checks
-- **B.** The same single prompt on a more capable model, which can hold all four jobs in mind at once
-- **C.** Ask for the executive summary first, then the fields, so the summary frames the extraction
+- **A.** The same single prompt on a more capable model, which can hold all four jobs in mind at once
+- **B.** Ask for the executive summary first, then the fields, so the summary frames the extraction
+- **C.** A chain of focused prompts (extract, validate, normalize, classify, summarize), each with its own checks
 - **D.** The same single prompt with each requirement marked IMPORTANT in capitals, so that none of the four jobs is skipped
 
 <details>
 <summary>Answer</summary>
 
-**A.** Prompt chaining gives each stage one job and a validation point, so a failure shows up in the stage that caused it (A). Emphasis (D) doesn't reduce the number of jobs in one prompt. A stronger model (B) may help a little and leaves errors untraceable. Reordering (C) builds the summary on fields nobody has checked yet.
+**C.** Prompt chaining gives each stage one job and a validation point, so a failure shows up in the stage that caused it (C). Emphasis (D) doesn't reduce the number of jobs in one prompt. A stronger model (A) may help a little and leaves errors untraceable. Reordering (B) builds the summary on fields nobody has checked yet.
 
 </details>
 
@@ -555,18 +549,17 @@ One prompt asks Claude to extract 30 fields from a contract, normalize every cur
 
 *Context Management & Reliability*
 
-A knowledge-base Q&A agent receives 40 retrieved passages per question. The passage with the answer usually lands near the middle, and answers often miss it. Which TWO changes address this? (Select TWO)
+To control cost, a support chat sends only the last 15 turns with each request. In long conversations the agent asks again for the order number and quotes the wrong refund amount, although the customer gave both at the start. What is the best fix?
 
-- **A.** Retrieve 80 passages instead of 40, so the answer is never left out
-- **B.** Re-rank the passages and pass only the most relevant few
-- **C.** Raise the effort level so the model reads each passage more carefully
-- **D.** Put the passages first and the question and instructions at the end
-- **E.** Switch to a model with a larger context window for the passages
+- **A.** Tell the agent in the system prompt to remember every order number and amount that the customer mentions
+- **B.** Widen the window from 15 turns to 30, so that the details stay visible for longer in most conversations
+- **C.** Summarize the older turns in one short sentence, so that the agent knows what the customer wrote about
+- **D.** Keep order numbers, amounts and dates in a case-facts block that goes into every request with the window
 
 <details>
 <summary>Answer</summary>
 
-**B and D.** Attention is weakest in the middle of long contexts, so the fixes shrink the middle and move what matters to the edges: fewer, better passages (B), and long material first with the question last, which Anthropic's long-context guidance recommends (D). A bigger window (E) and more passages (A) make the middle longer. More effort (C) changes how much the model reasons and does nothing about where the answer sits.
+**D.** A sliding window drops whatever leaves it, so exact facts need a place outside the window: extract them into a structured block and send it every time (D). A wider window (B) moves the moment the facts disappear and raises the cost of every request. A one-sentence summary (C) is where exact values get blurred. The model can't remember what isn't in the request (A), because the API is stateless.
 
 </details>
 
@@ -577,14 +570,14 @@ A knowledge-base Q&A agent receives 40 retrieved passages per question. The pass
 Two internal documents disagree about the warranty period: a 2024 policy says 12 months and a 2026 update says 24 months. What should the agent's answer do?
 
 - **A.** Decline to answer until someone in the policy team fixes the conflicting documents
-- **B.** State 24 months without mentioning the conflict, because the newer document always takes precedence over the older one
+- **B.** Average the two values and state 18 months, so the answer reflects both of the documents
 - **C.** Answer with attribution: both values, their documents and dates, the newer one as likely current, and a flag
-- **D.** Average the two values and state 18 months, so the answer reflects both of the documents
+- **D.** State 24 months without mentioning the conflict, because the newer document always takes precedence over the older one
 
 <details>
 <summary>Answer</summary>
 
-**C.** Provenance keeps each claim tied to its source and flags the conflict for review instead of settling it silently (C). Silently picking one value (B) is the tested anti-pattern even when the choice happens to be right, because nobody learns that the documents disagree. D produces a number neither source supports. A withholds an answer the agent can give with a caveat.
+**C.** Provenance keeps each claim tied to its source and flags the conflict for review instead of settling it silently (C). Silently picking one value (D) is the tested anti-pattern even when the choice happens to be right, because nobody learns that the documents disagree. B produces a number neither source supports. A withholds an answer the agent can give with a caveat.
 
 </details>
 

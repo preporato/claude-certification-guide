@@ -2,9 +2,7 @@
 
 A full preparation guide for Anthropic's developer certification. Part I teaches the material by topic, one chapter per exam domain. Part II re-indexes it by the official skills for revision. Part III covers trap answers, worked questions, and a final checklist.
 
-Maintained by [preporato.com](https://preporato.com). Facts checked in November 2026 against the official exam guide (version 1.1, effective December 7, 2026), Anthropic's program pages, and the current Claude API and Claude Code documentation.
-
-> **Which version this guide covers.** CCDV-F changes on December 7, 2026: 70 questions instead of 53, and new domain weights. This guide follows the new blueprint. Testing on or before December 6? Read [Taking CCDV-F before December 7](#taking-ccdv-f-before-december-7) first; the technical material is the same.
+Maintained by [preporato.com](https://preporato.com). Facts checked in December 2026 against the official exam guide (version 1.1, effective December 7, 2026), Anthropic's program pages, and the current Claude API and Claude Code documentation.
 
 ---
 
@@ -12,7 +10,6 @@ Maintained by [preporato.com](https://preporato.com). Facts checked in November 
 
 - [Introduction](#introduction)
 - [Exam format](#exam-format)
-- [Taking CCDV-F before December 7](#taking-ccdv-f-before-december-7)
 - **Part I: The material**
   - [Chapter 1: Agents and workflows](#chapter-1-agents-and-workflows)
   - [Chapter 2: The Messages API and integration](#chapter-2-the-messages-api-and-integration)
@@ -39,7 +36,7 @@ Maintained by [preporato.com](https://preporato.com). Facts checked in November 
 
 CCDV-F (Claude Certified Developer - Foundations) is the developer credential in Anthropic's program. It validates that an engineer can build real applications on the Claude platform: choosing between a workflow and an agent, calling the Messages API correctly, wiring in tools and MCP, controlling cost, grounding answers in documents, and shipping systems that are secure, tested, and debuggable.
 
-The December 2026 blueprint is broad. No domain is above 20%, and items are written as engineering judgments: read a trace, an error body, a request, or usage data, then pick the change that fixes the cause. Where [CCA-F](../cca-f/) certifies assembling production systems and [CCAR-P](../ccar-p/) certifies owning solutions, CCDV-F certifies platform depth. Its sibling [CCDV-P](../ccdv-p/) takes the same platform into production operations at scale.
+The blueprint is broad. No domain is above 20%, and items are written as engineering judgments: read a trace, an error body, a request, or usage data, then pick the change that fixes the cause. Where [CCA-F](../cca-f/) certifies assembling production systems and [CCAR-P](../ccar-p/) certifies owning solutions, CCDV-F certifies platform depth. Its sibling [CCDV-P](../ccdv-p/) takes the same platform into production operations at scale.
 
 **Who should take it:** engineers with 1-5 years of software experience plus 6+ months of hands-on Claude or LLM work, fluent in Python or TypeScript, REST APIs, and the command line. These are recommendations rather than enforced prerequisites.
 
@@ -76,23 +73,6 @@ Numbered as in the official guide:
 
 With no domain above a fifth of the exam, even coverage beats deep expertise in one area.
 
-## Taking CCDV-F before December 7
-
-Exams through December 6, 2026 follow the earlier guide: **53 questions, all scored**, in 120 minutes.
-
-| Domain (until December 6) | Weight | Where it lives in this guide |
-|---|---|---|
-| Applications and Integration | 33% | Chapters 2 and 5 (caching, batch, streaming) |
-| Model Selection and Optimization | 17% | Chapter 5 |
-| Agents and Workflows | 15% | Chapter 1 |
-| Prompt and Context Engineering | 11% | Chapter 6 |
-| Tools and MCPs | 10% | Chapter 8 |
-| Security and Safety | 8% | Chapter 7 |
-| Claude Code | 3% | Chapter 3 |
-| Eval, Testing, and Debugging | 3% | Chapter 4 |
-
-The technical facts are the same for both versions. What moves is the weight: API mechanics drop from a third of the exam to a fifth, while Claude Code, evaluation, and prompt and context engineering grow. On the earlier exam, put API mechanics, streaming, caching, and batch first.
-
 ---
 
 # Part I: The material
@@ -119,7 +99,7 @@ Then choose where the agent runs:
 |---------|----------------------|---------------------|---------------------|
 | Custom loop on the Messages API | You | You | Full control of every turn; an unusual control flow |
 | Claude Agent SDK | The SDK (Claude Code's harness as a library: loop, built-in file and shell tools, context management, hooks, permissions, subagents) | You | A capable coding or file agent on your own infrastructure; data residency; custom runtimes |
-| Managed Agents | Anthropic | Anthropic, in a per-session sandbox | Speed to production, long-running sessions, no infrastructure to run |
+| Managed Agents (beta) | Anthropic | Anthropic by default, in a per-session sandbox | Speed to production, long-running sessions, no infrastructure to run |
 
 Scenarios naming data residency, a private network, or a custom runtime point to a **self-hosted harness**; scenarios naming speed and no operations team point to the **managed, sandboxed runtime**. Frameworks (LangGraph, Strands, PydanticAI) add orchestration graphs and state; the tested judgment is recognizing when one earns its complexity and when a direct loop is simpler.
 
@@ -145,13 +125,13 @@ Given a trace, name the missing or misapplied pattern:
 
 ### 2.1 Message structure and stop reasons
 
-The API is stateless: you send the full conversation history on every request. Messages alternate between `user` and `assistant`, and the first message comes from the user. Anything Claude "remembers" is whatever you resend.
+The API is stateless: you send the full conversation history on every request. Messages carry the `user` or `assistant` role, and the first message comes from the user. Two messages in a row with the same role are allowed; the API treats them as one turn. Anything Claude "remembers" is whatever you resend.
 
-`max_tokens` is a hard output cap, and `stop_reason` says why generation ended: `end_turn` (finished), `max_tokens` (truncated), `tool_use` (wants a tool run), `stop_sequence` (hit one of your stop sequences), `pause_turn` (a server-side tool loop paused; send the response back to continue), `refusal` (declined, with a category in `stop_details`), and `model_context_window_exceeded` (the response filled the context window). **Check it before parsing content.** Code that reads the first content block unconditionally breaks the moment a response is truncated or refused.
+`max_tokens` is a hard output cap, and `stop_reason` says why generation ended: `end_turn` (finished), `max_tokens` (truncated), `tool_use` (wants a tool run), `stop_sequence` (hit one of your stop sequences), `pause_turn` (a server-side tool loop paused; send the response back to continue), `refusal` (declined, with a category in `stop_details`; the HTTP status is still 200), `model_context_window_exceeded` (the response filled the context window), and `schema_enforcement_failed` (rare, on the newest models: the output didn't match your schema, so discard it). **Check it before parsing content.** Code that reads the first content block unconditionally breaks the moment a response is truncated or refused.
 
 ```python
 response = client.messages.create(
-    model="claude-sonnet-5-5",
+    model="claude-sonnet-5-6",
     max_tokens=16000,
     messages=[{"role": "user", "content": "Summarize this incident report: ..."}],
 )
@@ -206,7 +186,7 @@ The two classic bugs: treating the first `content_block_stop` as the end of the 
 
 ```python
 with client.messages.stream(
-    model="claude-sonnet-5-5",
+    model="claude-sonnet-5-6",
     max_tokens=64000,
     messages=messages,
 ) as stream:
@@ -236,6 +216,7 @@ batch = client.messages.batches.create(
             "params": {
                 "model": "claude-haiku-5-5",
                 "max_tokens": 256,
+                "thinking": {"type": "disabled"},   # thinking counts toward max_tokens
                 "messages": [{"role": "user", "content": classify_prompt(t.text)}],
             },
         }
@@ -266,7 +247,8 @@ Design questions also ask **what crosses the application boundary**: what your b
 
 ### 2.6 Configuration and the SDLC
 
-- **Configuration is code.** CLAUDE.md files, `settings.json`, prompt templates, and plugin dependencies live in version control, so changes are reviewable and revertible.
+- **Configuration is code.** CLAUDE.md files, `settings.json`, and prompt templates live in version control, so changes are reviewable and revertible.
+- **Pin plugin dependencies.** A plugin that needs another plugin declares it in `plugin.json` with a version range such as `^2.0`, so an update of the other plugin can't silently change what your team runs.
 - **Pin the exact model ID** your evaluations passed on. A model change is a release: run the regression suite before it ships.
 - **Version prompts** in a registry or template store with history, so output changes correlate with prompt changes.
 - **Know which environment a change reaches.** A committed project setting reaches every developer and every CI run; a personal local setting reaches one machine. A CI job runs Claude Code headless with the repository's committed configuration.
@@ -277,12 +259,13 @@ Read the error, then act on its class:
 
 | Status | Error type | Retry? | Action |
 |--------|-----------|--------|--------|
-| 400 | `invalid_request_error` | No | Fix the request: shape, parameters, alternating roles |
+| 400 | `invalid_request_error` | No | Fix the request: shape, parameters, missing tool results |
 | 401 / 403 | `authentication_error` / `permission_error` | No | Fix the key or its permissions |
 | 404 | `not_found_error` | No | Wrong endpoint, or a model your organization can't use |
 | 413 | `request_too_large` | No | Shrink the request |
-| 429 | `rate_limit_error` | Yes | Back off; honor `retry-after` |
+| 429 | `rate_limit_error` | Yes | Back off; honor `retry-after`. Without that header it can be the monthly spend limit, which waiting won't clear |
 | 500 | `api_error` | Yes | Back off and retry |
+| 504 | `timeout_error` | Yes | Retry; stream long requests so they don't time out |
 | 529 | `overloaded_error` | Yes | Back off and retry, or fall back to another model |
 | none | timeout or connection error | Yes, with care | Retry; for long generations, stream instead of waiting on one response |
 
@@ -295,14 +278,14 @@ client = anthropic.Anthropic(max_retries=4)    # SDK backoff for 429 and 5xx
 
 def summarize(text):
     try:
-        return client.messages.create(model="claude-sonnet-5-5", max_tokens=2000,
+        return client.messages.create(model="claude-sonnet-5-6", max_tokens=2000,
                                       messages=[{"role": "user", "content": text}])
     except anthropic.BadRequestError:
         raise                                   # 400: a bug in our request; never retry
     except anthropic.RateLimitError:
         enqueue_for_later(text)                 # retries exhausted: queue, don't hammer
     except anthropic.InternalServerError:
-        return fallback_model_call(text)        # 500/529 persisted: degrade gracefully
+        return fallback_model_call(text)        # 5xx persisted: degrade gracefully
 ```
 
 Three things are tested in that shape: only transient errors retry, retries back off (synchronized retries from many clients re-create the overload they wait out), and a cap turns an outage into a clean failure instead of an infinite loop.
@@ -314,12 +297,12 @@ Three things are tested in that shape: only transient errors retry, retries back
 Claude Code runs in the terminal (CLI), the desktop app, IDE extensions (VS Code, JetBrains), the web, and mobile. Across all of them:
 
 - **Sessions:** `claude --continue` resumes the most recent session, `claude --resume` picks one; `/clear` starts fresh and `/compact` summarizes a long session to free context.
-- **CLAUDE.md hierarchy:** managed policy (set by the organization), then the user file (`~/.claude/CLAUDE.md`, personal, all projects), then the project file (committed, every teammate), then `CLAUDE.local.md` (personal, this project, gitignored). Files are concatenated rather than overriding each other; files closer to the working directory are read later. Subdirectory files load when Claude works in that subdirectory. `@path` imports pull in other files.
+- **CLAUDE.md hierarchy:** managed policy (set by the organization), then the user file (`~/.claude/CLAUDE.md`, personal, all projects), then the project file (committed, every teammate), then `CLAUDE.local.md` (personal, this project, gitignored). Files are concatenated rather than overriding each other; files closer to the working directory are read later. Subdirectory files load when Claude works in that subdirectory. `@path` imports pull in other files. Where a project has no CLAUDE.md, Claude Code reads its `AGENTS.md`.
 - **Rules files:** `.claude/rules/*.md`, one topic per file; a `paths` field in the frontmatter loads a rule only when Claude works with matching files.
-- **settings.json** carries permissions, hooks, environment variables, and model settings: a committed project file shared by the team, a local file for personal overrides, and managed settings an organization enforces.
-- **Permission modes:** `default` (asks before edits and commands), `acceptEdits` (accepts file edits), `plan` (explores and plans without editing), `auto` (a classifier reviews actions instead of prompting), `dontAsk` (denies anything not pre-approved), and `bypassPermissions` (skips prompts; isolated environments only).
-- **Headless:** `claude -p "..."` runs non-interactively for scripts and CI, with `--output-format json` or `stream-json` for machine-readable output.
-- **Built-in commands:** `/init` (generate a CLAUDE.md), `/memory`, `/permissions`, `/model`, `/agents`, `/hooks`, `/mcp`, `/plugin`, among others.
+- **settings.json** carries permission rules (checked in the order deny, ask, allow), hooks, environment variables, and model settings: a committed project file shared by the team, a local file for personal overrides, and managed settings an organization enforces.
+- **Permission modes:** `default` (shown as Manual: asks before edits and commands), `acceptEdits` (accepts file edits), `plan` (explores and plans without editing), `auto` (a classifier reviews actions instead of prompting; current versions start interactive sessions in it), `dontAsk` (denies anything not pre-approved), and `bypassPermissions` (skips prompts; isolated environments only).
+- **Headless:** `claude -p "..."` runs non-interactively for scripts and CI, with `--output-format json` or `stream-json` for machine-readable output, and `--max-turns` and `--max-budget-usd` to limit a run.
+- **Built-in commands:** `/init` (generate a CLAUDE.md), `/memory`, `/context` (what fills the window), `/permissions`, `/model`, `/hooks`, `/mcp`, `/plugin`, among others.
 
 **When a question asks how a whole team reliably gets a behavior, the answer is committed project configuration**, never one person's user settings.
 
@@ -378,13 +361,13 @@ Log the full request and response, token counts, the stop reason, and every tool
 
 - **Tokens** are the unit of billing and context; the context window bounds input plus output together.
 - **Sampling makes output non-deterministic:** the same input can produce different outputs. On the newest models you cannot dial that away: they reject `temperature`, `top_p`, and `top_k` (a request that sets them gets a 400), and from API version 2026-10-21 every model does. Design tests for variation instead of hoping for identical output.
-- **Thinking:** current models think **adaptively**, deciding how much to reason per request; you enable it with `thinking: {"type": "adaptive"}` (on some of the newest models it is always on). The fixed `budget_tokens` form belongs to older models and is rejected by the newest.
-- **Effort** (`output_config.effort`: `low`, `medium`, `high`, `xhigh`, `max`) is the main control for how much the model reasons and spends. Defaults differ by model, so set it explicitly. Low effort suits simple and high-volume routes; high and above suits hard, multi-step work.
+- **Thinking:** current models think **adaptively**, deciding how much to reason per request; you enable it with `thinking: {"type": "adaptive"}`. On the newest models it is on by default, and Fable, Opus 5.6 and Sonnet 5.6 don't let you turn it off. Thinking counts toward `max_tokens`, so a cap that is too small can end a response before any answer text. The fixed `budget_tokens` form belongs to older models and is rejected by the newest.
+- **Effort** (`output_config.effort`: `low`, `medium`, `high`, `xhigh`, `max`) is the main control for how much the model reasons and spends. Defaults differ by model and version (Sonnet 5.6 starts at `medium`, Sonnet 5.5 at `high`), so set it explicitly. Low effort suits simple and high-volume routes; high and above suits hard, multi-step work.
 - **Fast mode** serves the same model at higher output speed for premium pricing, on supported models, for latency-critical paths.
 
 ```python
 response = client.messages.create(
-    model="claude-sonnet-5-5",
+    model="claude-sonnet-5-6",
     max_tokens=16000,
     thinking={"type": "adaptive"},              # the model decides how much to think
     output_config={"effort": "high"},           # how hard it tries, and how much it spends
@@ -397,6 +380,7 @@ response = client.messages.create(
 
 | Tier | Optimizes for | Pick it when |
 |------|--------------|--------------|
+| Fable class | The most demanding reasoning, priced above Opus | Your evals show that Opus at higher effort still falls short |
 | Opus class | Hardest reasoning, long-horizon agentic work | Failure is expensive and volume is low |
 | Sonnet class | Capability, cost, and latency together | The production default |
 | Haiku class | Lowest cost and latency | High-volume bounded tasks: classification, routing, extraction |
@@ -407,7 +391,7 @@ Models change. Plan for it: pin the model ID, keep a regression suite, run it ag
 
 ### 5.3 Prompt caching
 
-Caching stores the processed form of a stable prompt prefix so repeated calls skip reprocessing it. Cache reads bill at a tenth of the base input rate or less, depending on the model; writes cost 1.25x the base rate for the default 5-minute cache and 2x for the 1-hour cache. A read refreshes the entry's timer.
+Caching stores the processed form of a stable prompt prefix so repeated calls skip reprocessing it. Cache reads bill at 10% of the base input rate on most models, 5% on Opus and Sonnet 5.5 and 5.6, and 2.5% on Fable 5.1 and 5.2; writes cost 1.25x the base rate for the default 5-minute cache and 2x for the 1-hour cache. A read refreshes the entry's timer.
 
 - **It is a prefix match.** Any byte change anywhere in the prefix invalidates everything after it. The request renders in a fixed order: tools, then system, then messages.
 - **Breakpoints** (`cache_control`) mark where a cacheable prefix ends, up to 4 per request. Prefixes below a model-dependent minimum length silently never cache.
@@ -415,11 +399,11 @@ Caching stores the processed form of a stable prompt prefix so repeated calls sk
 - **Layered breakpoints:** one breakpoint per change cadence. Content that never changes gets the first; content that changes a few times a day (a per-customer document) gets the second; each prefix is reused on its own schedule.
 - **Rolling breakpoint:** in a growing conversation, the breakpoint moves forward with the last message, so each turn reads everything before it from cache. Top-level automatic caching does this for you.
 - **Classic breakers:** a timestamp or user ID early in the system prompt, tool definitions that reorder between calls, non-deterministic JSON serialization, a breakpoint placed after the per-request question (so every prefix is unique).
-- **Verify with `usage.cache_read_input_tokens`**, never assume.
+- **Verify with `usage.cache_read_input_tokens`**, never assume. When a hit is missing, cache diagnostics (the request's `diagnostics` object) reports where the prompt differs from the previous one.
 
 ```python
 response = client.messages.create(
-    model="claude-sonnet-5-5",
+    model="claude-sonnet-5-6",
     max_tokens=4000,
     tools=tools,                                       # stable: renders first
     system=[
@@ -444,8 +428,19 @@ Read the usage data before choosing a lever, and quantify the expected effect:
 | Long outputs or deep reasoning on simple tasks | Lower effort, tighter output instructions |
 | Every request on the top tier | Route easy traffic to a cheaper tier, backed by evals |
 | Bloated context in long sessions | Prune, compact, or summarize |
+| Agent runs with no ceiling | A cap in your harness on turns and tokens; task budgets (beta) also show the model how much it has left |
 
 **Downgrading the tier comes last, and only with evaluation evidence**: it changes behavior, while caching and batching don't. Measure prompts with the token counting endpoint rather than estimating.
+
+**A worked estimate.** A service sends 50,000 requests a day to Claude Sonnet 5.6 (\$2 input, \$10 output per million tokens). Each has a 6,000-token shared prefix, 400 new input tokens, and 300 output tokens.
+
+| Setup | Per request | Per day |
+|-------|-------------|---------|
+| No caching | 6,400 x \$2 + 300 x \$10 per million = \$0.0158 | \$790 |
+| Prefix cached (reads at \$0.10 per million) | \$0.0006 + \$0.0008 + \$0.003 = \$0.0044 | \$220, plus a few cache writes |
+| Batch, no caching | Half of \$0.0158 = \$0.0079 | \$395, with results up to 24 hours later |
+
+Caching wins here because the repeated prefix is the dominant driver. After it, output is the largest part of the bill, so the next lever is effort and answer length.
 
 ## Chapter 6: Prompt and context engineering
 
@@ -534,7 +529,7 @@ Prompt instructions are probabilistic; permission scoping, validation, and hooks
 }
 ```
 
-The script blocks by exiting 2 (or returning JSON with `permissionDecision: "deny"`) and exits 0 to allow. Agents act with the calling user's permissions; a shared, over-privileged service account erases per-user boundaries and audit trails and is the tested anti-pattern. Redact sensitive fields before the model sees them, scrub logs and traces, and treat tool outputs as a leakage channel too.
+The script blocks by exiting 2 (or returning JSON with `permissionDecision: "deny"`) and exits 0 to allow. Any other failure, a crash or a timeout included, lets the action through unless the hook sets `"onFailure": "block"`. When the rule is a plain prohibition, a `deny` permission rule in settings does the job without a script and holds in every permission mode. Agents act with the calling user's permissions; a shared, over-privileged service account erases per-user boundaries and audit trails and is the tested anti-pattern. Redact sensitive fields before the model sees them, scrub logs and traces, and treat tool outputs as a leakage channel too.
 
 ### 7.3 API keys and credentials
 
@@ -575,7 +570,7 @@ tools = [{
     "strict": True,
 }]
 
-response = client.messages.create(model="claude-sonnet-5-5", max_tokens=4000,
+response = client.messages.create(model="claude-sonnet-5-6", max_tokens=4000,
                                   tools=tools, messages=messages)
 
 while response.stop_reason == "tool_use":
@@ -586,17 +581,47 @@ while response.stop_reason == "tool_use":
         results.append({"type": "tool_result", "tool_use_id": call.id,
                         "content": json.dumps(out), "is_error": out.get("error") is not None})
     messages.append({"role": "user", "content": results})                  # all results, one message
-    response = client.messages.create(model="claude-sonnet-5-5", max_tokens=4000,
+    response = client.messages.create(model="claude-sonnet-5-6", max_tokens=4000,
                                       tools=tools, messages=messages)
 ```
 
 The details questions probe: the `tool_use_id` linking each result to its call, the full assistant turn appended before the results, all parallel results returned in **one** user message, and errors returned as results rather than dropped.
 
-On `tool_choice`: `auto` lets the model decide, `none` forbids tools, and forcing a call (`any`, or a named `tool`) is rejected by the newest models. There, use `auto` with a clear instruction, `strict` tools, or structured outputs when the forced call only existed to get JSON back.
+On `tool_choice`: `auto` lets the model decide, `none` forbids tools, and forcing a call (`any`, or a named `tool`) returns a 400 on Opus and Sonnet 5.5 and 5.6 and on Fable 5.1 and 5.2. There, use `auto` with a clear instruction, `strict` tools, or structured outputs when the forced call only existed to get JSON back.
 
 ### 8.2 MCP servers
 
-An MCP server exposes three kinds of capability: **tools** (actions the model invokes), **resources** (data the application reads in), and **prompts** (templates the user picks). Transports: **stdio** for a local process launched by the client, **HTTP** for a remote server shared by many clients, which then needs real **authentication** (OAuth, scoped tokens) rather than trust by default. Configure team servers in committed project configuration with secrets from environment variables.
+An MCP server exposes three kinds of capability: **tools** (actions the model invokes), **resources** (data the application reads in), and **prompts** (templates the user picks). In the Python SDK (version 2, where the class formerly named `FastMCP` is `MCPServer`), type hints and the docstring become the schema and the description:
+
+```python
+from mcp.server import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
+
+mcp = MCPServer("orders")
+
+@mcp.tool()
+def get_order(order_id: str) -> dict:
+    """Look up one order by its id, for example 'ORD-48213'. Read-only."""
+    order = db.find(order_id)
+    if order is None:
+        raise ToolError(f"No order {order_id}. Ids look like ORD-48213.")
+    return {"status": order.status, "eta": order.eta}      # only what the model needs
+
+@mcp.resource("orders://returns-policy")
+def returns_policy() -> str:
+    """The current returns policy, for the application to attach."""
+    return POLICY_TEXT
+
+if __name__ == "__main__":
+    mcp.run(transport="stdio")          # local process; "streamable-http" for a shared one
+```
+
+A `ToolError` message reaches the model, which can correct its call. Any other exception tells the model only that the call failed.
+
+- **Transports:** **stdio** for a local process launched by the client. Its standard output carries the protocol, so write logs to standard error. **Streamable HTTP** for a remote server shared by many clients, which then needs real **authentication** (OAuth, scoped tokens) rather than trust by default.
+- **State:** the current specification (2026-07-28) has no protocol sessions, so any instance can answer any request. A server that needs state across calls returns a handle, such as a cart id, and expects it back as an argument.
+- **Integration:** configure team servers in the committed `.mcp.json` with secrets from environment variables. The Messages API can also call a remote server directly through the MCP connector (beta).
+- **Testing:** try the server on its own before you connect Claude, then check that the model picks the right tool from the descriptions alone.
 
 ### 8.3 Choosing a capability mechanism
 
@@ -627,7 +652,7 @@ The rule in one line: **Skills change what the model knows, tools change what it
 
 **Skills tested:** Messages API Mechanics; Application Boundary and Surface Behavior; Configuration and SDLC Integration; Integration Resilience.
 
-**Know:** statelessness and alternating roles; every `stop_reason`; vision and Files API block types; the streaming event sequence and its terminal event; realtime vs batch; how instructions are read on each surface and what crosses the boundary; configuration as code and model pinning; the error class table and what the SDK retries.
+**Know:** statelessness and message roles; every `stop_reason`; vision and Files API block types; the streaming event sequence and its terminal event; realtime vs batch; how instructions are read on each surface and what crosses the boundary; configuration as code and model pinning; the error class table and what the SDK retries.
 
 **Be able to:** write a request that survives truncation, refusal, and thinking blocks; fix a stream handler that stops early; place a configuration change in the right file for the right environment; pick retry, fix, or fallback from an error body.
 
@@ -657,7 +682,7 @@ The rule in one line: **Skills change what the model knows, tools change what it
 
 **Skills tested:** Generation Mechanics and Model Options; Model Tier Selection and Release Planning; Cost Diagnosis and Optimization.
 
-**Know:** tokens, context windows, non-determinism (and that the newest models reject sampling parameters); adaptive thinking and effort; the three tiers and routing; release planning with pinned IDs and regression runs; caching economics and single, layered, and rolling breakpoints; the cost-driver table.
+**Know:** tokens, context windows, non-determinism (and that the newest models reject sampling parameters); adaptive thinking and effort; the tiers, Haiku to Fable, and routing; release planning with pinned IDs and regression runs; caching economics and single, layered, and rolling breakpoints; the cost-driver table.
 
 **Be able to:** explain an observed behavior from generation mechanics; justify a tier against a binding constraint; place breakpoints by change cadence; pick the lever that matches the dominant cost driver and estimate its effect.
 
@@ -687,9 +712,9 @@ The rule in one line: **Skills change what the model knows, tools change what it
 
 **Skills tested:** Tool Design and Response Shaping; MCP Server Development and Integration; Capability Mechanism Selection.
 
-**Know:** the five parts of a tool; strict tools; minimal results and actionable errors; approval for side effects; the client-side loop details; `tool_choice` and its limits on the newest models; MCP primitives, transports, and authentication; the four-mechanism table.
+**Know:** the five parts of a tool; strict tools; minimal results and actionable errors; approval for side effects; the client-side loop details; `tool_choice` and its limits on the newest models; MCP primitives, transports, authentication, and where state lives; the four-mechanism table.
 
-**Be able to:** fix wrong tool use through the description and schema; shape a bloated tool response; choose stdio or HTTP; choose built-in vs custom vs Skill vs MCP from where the capability must live and who maintains it.
+**Be able to:** fix wrong tool use through the description and schema; shape a bloated tool response; write a small MCP server and choose stdio or HTTP for it; choose built-in vs custom vs Skill vs MCP from where the capability must live and who maintains it.
 
 **Anti-patterns:** more tools instead of better descriptions; dropping failed tool calls; forcing a tool to fix an argument problem; everything through MCP.
 
@@ -703,10 +728,10 @@ Five layers, in order. Each builds on the previous, and the free layers take you
 
 | Step | Resource | Cost |
 |------|----------|------|
-| 1. Learn the vocabulary | The official exam guide and Partner Academy prep course, plus the [Anthropic Academy courses](https://anthropic.skilljar.com/) mapped in Resources | Free |
+| 1. Learn the vocabulary | The official exam guide and Partner Academy prep course, plus the [Claude Academy courses](https://academy.claude.com/courses) mapped in Resources | Free |
 | 2. Go to the source | [The Claude Developer Platform docs](https://platform.claude.com/docs) (Messages API, Agent SDK, Managed Agents, MCP) and [the Claude Code docs](https://code.claude.com/docs) | Free |
 | 3. First calibration | [30 practice questions with explanations](./practice-questions.md) in this repo | Free |
-| 4. Full calibration | [Full-length timed practice tests and a 500-card flashcard deck](https://preporato.com/certificates/claude-certified-developer-foundations) on Preporato, including 70-question tests on the December 7 blueprint; the page has free sample questions to try first | Paid |
+| 4. Full calibration | [Full-length timed practice tests and a 500-card flashcard deck](https://preporato.com/certificates/claude-certified-developer-foundations) on Preporato, including 70-question tests in the current format; the page has free sample questions to try first | Paid |
 | 5. Prove it hands-on | [Auto-graded build-and-submit projects](https://preporato.com/certificates/claude-certified-developer-foundations): API integration, agents, tools, extraction pipelines | Paid |
 
 Steps 1-3 cost nothing and tell you honestly where you stand. Steps 4-5 are how you close the gap they reveal.
@@ -831,7 +856,7 @@ Fifteen fresh questions in the exam's style. (Written for this guide; timed full
 
 ```python
 client.messages.create(
-    model="claude-sonnet-5-5",
+    model="claude-sonnet-5-6",
     max_tokens=2000,
     system=[{"type": "text",
              "text": f"Request time: {datetime.now()}\n" + STABLE_POLICY_PROMPT,
@@ -885,7 +910,7 @@ client.messages.create(
 
 ## 4-week study plan
 
-- **Week 1: official baseline.** Check that your employer is in the [Claude Partner Network](https://claude.com/partners) (registration needs your company email). Read the exam guide that matches your exam date, complete the Partner Academy prep course, and map yourself against all eight domains and their skills.
+- **Week 1: official baseline.** Check that your employer is in the [Claude Partner Network](https://claude.com/partners) (registration needs your company email). Read the current exam guide (version 1.1), complete the Partner Academy prep course, and map yourself against all eight domains and their skills.
 - **Weeks 2-3: build against the platform.** Work through the docs with code open, as the official guide recommends: ship one tool-using agent (Agent SDK or your own loop) with a custom tool or MCP server, structured outputs, prompt caching verified with `cache_read_input_tokens`, a batch job, a grounded request with citations, an evaluation run against a golden set, and a deterministic guardrail (a hook). Spend a day in Claude Code: project CLAUDE.md, a Rules file, a Skill, a hook, headless mode. Part I of this guide is the reading companion; the [hands-on projects](https://preporato.com/certificates/claude-certified-developer-foundations) (paid) cover the same builds with automatic grading.
 - **Week 4: calibrate.** Start with the [30 practice questions](./practice-questions.md) in this repo, then take [full-length timed practice tests](https://preporato.com/certificates/claude-certified-developer-foundations). Drill per-domain results, re-read the matching Part II notes, and review the trap table plus the [cheat sheet](https://preporato.com/blog/claude-certified-developer-foundations-cheat-sheet-2026) the night before.
 
@@ -924,23 +949,23 @@ Expanded version: [4-week CCDV-F study plan](https://preporato.com/blog/ccdv-f-s
 ## Resources
 
 **Official (free):**
-- [Claude Certified Developer - Foundations](https://anthropic-partners.skilljar.com/claude-certified-developer-foundations-certification) on the Anthropic Partner Academy: both exam guides (testing through December 6, and from December 7), the prep course, and registration
+- [Claude Certified Developer - Foundations](https://anthropic-partners.skilljar.com/claude-certified-developer-foundations-certification) on the Anthropic Partner Academy: the exam guide, the prep course, and registration
 - [Claude Developer Platform docs](https://platform.claude.com/docs): Messages API, Agent SDK, Managed Agents, MCP
 - [Claude Code docs](https://code.claude.com/docs): settings, memory, permissions, hooks, skills, plugins
-- Anthropic Academy courses, mapped to this exam's domains:
-  - [Building with the Claude API](https://anthropic.skilljar.com/claude-with-the-anthropic-api): prompting, tool use, RAG, agents, MCP, and production patterns
-  - [Claude Platform 101](https://anthropic.skilljar.com/claude-platform-101): the platform from the ground up
-  - [Introduction to Model Context Protocol](https://anthropic.skilljar.com/introduction-to-model-context-protocol) and [MCP: Advanced Topics](https://anthropic.skilljar.com/model-context-protocol-advanced-topics): the tools and MCP domain
-  - [Introduction to subagents](https://anthropic.skilljar.com/introduction-to-subagents) and [Introduction to agent skills](https://anthropic.skilljar.com/introduction-to-agent-skills): agents and capability mechanisms
-  - [Claude Code 101](https://anthropic.skilljar.com/claude-code-101): the Claude Code domain
+- Claude Academy courses (Anthropic's free course site, which replaced anthropic.skilljar.com), mapped to this exam's domains:
+  - [Building with the Claude API](https://academy.claude.com/courses/building-with-the-claude-api): prompting, tool use, RAG, agents, MCP, and production patterns
+  - [Claude Platform 101](https://academy.claude.com/courses/claude-platform-101): the platform from the ground up
+  - [Introduction to Model Context Protocol](https://academy.claude.com/courses/introduction-to-model-context-protocol) and [MCP: Advanced Topics](https://academy.claude.com/courses/model-context-protocol-advanced-topics): the tools and MCP domain
+  - [Introduction to subagents](https://academy.claude.com/courses/introduction-to-subagents) and [Introduction to agent skills](https://academy.claude.com/courses/introduction-to-agent-skills): agents and capability mechanisms
+  - [Claude Code 101](https://academy.claude.com/courses/claude-code-101): the Claude Code domain
 
 **Free articles (preporato.com):**
-- [What changes on December 7](https://preporato.com/blog/ccdv-f-exam-changes-december-2026) · [CCDV-F complete guide](https://preporato.com/blog/claude-certified-developer-foundations-complete-guide-2026) · [Cheat sheet](https://preporato.com/blog/claude-certified-developer-foundations-cheat-sheet-2026) · [Domains breakdown](https://preporato.com/blog/ccdv-f-exam-domains-complete-breakdown-2026) · [How to pass first attempt](https://preporato.com/blog/how-to-pass-ccdv-f-first-attempt-2026) · [CCDV-F vs CCA-F](https://preporato.com/blog/ccdv-f-vs-cca-f-which-claude-certification-2026) · [CCDV-F vs Developer - Professional](https://preporato.com/blog/ccdv-f-vs-claude-certified-developer-professional-2026)
+- [What changed in December 2026](https://preporato.com/blog/ccdv-f-exam-changes-december-2026) · [CCDV-F complete guide](https://preporato.com/blog/claude-certified-developer-foundations-complete-guide-2026) · [Cheat sheet](https://preporato.com/blog/claude-certified-developer-foundations-cheat-sheet-2026) · [Domains breakdown](https://preporato.com/blog/ccdv-f-exam-domains-complete-breakdown-2026) · [How to pass first attempt](https://preporato.com/blog/how-to-pass-ccdv-f-first-attempt-2026) · [CCDV-F vs CCA-F](https://preporato.com/blog/ccdv-f-vs-cca-f-which-claude-certification-2026) · [CCDV-F vs Developer - Professional](https://preporato.com/blog/ccdv-f-vs-claude-certified-developer-professional-2026)
 
 **Practice:**
 - [30 practice questions with explanations](./practice-questions.md) in this repo (free)
-- [The CCDV-F page on Preporato](https://preporato.com/certificates/claude-certified-developer-foundations): free sample questions, then (paid) full-length timed practice tests on both blueprints, a 500-card flashcard deck, and auto-graded hands-on projects
+- [The CCDV-F page on Preporato](https://preporato.com/certificates/claude-certified-developer-foundations): free sample questions, then (paid) full-length timed practice tests, a 500-card flashcard deck, and auto-graded hands-on projects
 
 ---
 
-*Not affiliated with Anthropic. Exam details reflect the program as of November 2026; the Partner Academy is authoritative. Found an error? [Open an issue](https://github.com/preporato/claude-certification-guide/issues).*
+*Not affiliated with Anthropic. Exam details reflect the program as of December 2026; the Partner Academy is authoritative. Found an error? [Open an issue](https://github.com/preporato/claude-certification-guide/issues).*
